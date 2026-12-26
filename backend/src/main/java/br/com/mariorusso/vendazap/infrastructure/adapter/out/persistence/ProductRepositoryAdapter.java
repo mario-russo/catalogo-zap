@@ -116,10 +116,10 @@ public class ProductRepositoryAdapter implements ProductRepository {
 
     @Override
     public void clearCategoryReferences(UUID storeId, UUID categoryId) {
-        em.createQuery("UPDATE ProductEntity p SET p.categoryId = NULL WHERE p.storeId = :storeId AND p.categoryId = :categoryId")
+        em.createStatement("UPDATE ProductEntity p SET p.categoryId = NULL WHERE p.storeId = :storeId AND p.categoryId = :categoryId")
                 .setParameter("storeId", storeId)
                 .setParameter("categoryId", categoryId)
-                .executeUpdate();
+                .execute();
     }
 
     @Override

@@ -4,12 +4,19 @@ import br.com.mariorusso.vendazap.domain.port.out.PasswordHasher;
 import io.quarkus.elytron.security.common.BcryptUtil;
 import jakarta.enterprise.context.ApplicationScoped;
 
+import java.util.Arrays;
+
 @ApplicationScoped
 public class BcryptPasswordHasherAdapter implements PasswordHasher {
 
     @Override
     public String hash(String rawPassword) {
-        return BcryptUtil.bcryptHash(rawPassword, 10);
+        char[] passwordChars = rawPassword.toCharArray();
+        try {
+            return BcryptUtil.bcryptHash(passwordChars, 10);
+        } finally {
+            Arrays.fill(passwordChars, '\0');
+        }
     }
 
     @Override
@@ -17,6 +24,11 @@ public class BcryptPasswordHasherAdapter implements PasswordHasher {
         if (rawPassword == null || passwordHash == null) {
             return false;
         }
-        return BcryptUtil.matches(rawPassword, passwordHash);
+        char[] passwordChars = rawPassword.toCharArray();
+        try {
+            return BcryptUtil.matches(passwordChars, passwordHash);
+        } finally {
+            Arrays.fill(passwordChars, '\0');
+        }
     }
 }

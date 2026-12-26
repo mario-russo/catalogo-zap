@@ -51,11 +51,12 @@ public class OrderRepositoryAdapter implements OrderRepository {
 
     @Override
     public long nextOrderCodeForStore(UUID storeId) {
-        Number seq = (Number) em.createNativeQuery(
-                        "UPDATE stores SET order_seq = order_seq + 1 WHERE id = :storeId RETURNING order_seq")
+        Long seq = em.createNativeQuery(
+                        "UPDATE stores SET order_seq = order_seq + 1 WHERE id = :storeId RETURNING order_seq",
+                        Long.class)
                 .setParameter("storeId", storeId)
                 .getSingleResult();
-        return seq.longValue();
+        return seq;
     }
 
     @Override
@@ -105,7 +106,7 @@ public class OrderRepositoryAdapter implements OrderRepository {
 
     @Override
     public DashboardMetrics getDashboardMetrics(UUID storeId, Instant todayStart, Instant monthStart) {
-        Object[] orderRow = (Object[]) em.createNativeQuery("""
+        Object[] orderRow = em.createNativeQuery("""
                         SELECT
                             COUNT(*) FILTER (WHERE created_at >= :todayStart AND status <> 'CANCELED') AS orders_today,
                             COUNT(*) FILTER (WHERE created_at >= :monthStart AND status <> 'CANCELED') AS orders_month,
@@ -114,19 +115,19 @@ public class OrderRepositoryAdapter implements OrderRepository {
                         FROM orders
                         WHERE store_id = :storeId
                           AND created_at >= :monthStart
-                        """)
+                        """, Object[].class)
                 .setParameter("storeId", storeId)
                 .setParameter("todayStart", todayStart)
                 .setParameter("monthStart", monthStart)
                 .getSingleResult();
 
-        Object[] productRow = (Object[]) em.createNativeQuery("""
+        Object[] productRow = em.createNativeQuery("""
                         SELECT
                             COUNT(*) FILTER (WHERE is_available = TRUE) AS active_products,
                             COUNT(*) AS total_products
                         FROM products
                         WHERE store_id = :storeId
-                        """)
+                        """, Object[].class)
                 .setParameter("storeId", storeId)
                 .getSingleResult();
 

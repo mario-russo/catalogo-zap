@@ -1,0 +1,35 @@
+{
+  "name": "vendazap-frontend",
+  "version": "1.0.0",
+  "description": "VendaZap — Catálogo digital com pedido direto no WhatsApp",
+  "productName": "VendaZap",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#q-app": "@quasar/app-vite",
+    "#q-app/*": "@quasar/app-vite/*"
+  },
+  "scripts": {
+    "dev": "quasar dev",
+    "build": "quasar build",
+    "typecheck": "vue-tsc --noEmit"
+  },
+  "dependencies": {
+    "@quasar/extras": "^1.17.0",
+    "axios": "^1.8.4",
+    "pinia": "^3.0.1",
+    "quasar": "^2.36.0",
+    "vue": "^3.5.13",
+    "vue-router": "^5.0.0"
+  },
+  "devDependencies": {
+    "@quasar/app-vite": "^3.10.4",
+    "@types/node": "^22.13.0",
+    "sass": "^1.86.0",
+    "typescript": "^5.8.2",
+    "vue-tsc": "^2.2.8"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

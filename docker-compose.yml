@@ -1,0 +1,58 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: vendazap-postgres
+    environment:
+      POSTGRES_DB: vendazap
+      POSTGRES_USER: vendazap
+      POSTGRES_PASSWORD: vendazap_dev_password
+    ports:
+      - "5433:5432"
+    volumes:
+      - vendazap_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vendazap -d vendazap"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: vendazap-backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      QUARKUS_DATASOURCE_JDBC_URL: jdbc:postgresql://postgres:5432/vendazap
+      QUARKUS_DATASOURCE_USERNAME: vendazap
+      QUARKUS_DATASOURCE_PASSWORD: vendazap_dev_password
+      VENDAZAP_STORAGE_DIR: /var/www/uploads
+      VENDAZAP_PUBLIC_BASE_URL: http://localhost
+    volumes:
+      - vendazap_uploads:/var/www/uploads
+    ports:
+      - "8080:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/q/health/ready || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  nginx:
+    build:
+      context: .
+      dockerfile: nginx/Dockerfile
+    container_name: vendazap-nginx
+    depends_on:
+      backend:
+        condition: service_healthy
+    volumes:
+      - vendazap_uploads:/var/www/uploads:ro
+    ports:
+      - "80:80"
+
+volumes:
+  vendazap_pgdata:
+  vendazap_uploads:

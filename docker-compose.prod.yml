@@ -1,0 +1,136 @@
+# Stack de Producao para VPS (4 GB RAM / 4 vCPUs) + Cloudflare Named Tunnel
+# Usa imagens pre-compiladas do GHCR (zero build nativo dentro da VPS!)
+# Uso: docker compose -f docker-compose.prod.yml pull && docker compose -f docker-compose.prod.yml up -d
+
+x-logging: &default-logging
+  driver: "json-file"
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: vendazap-postgres
+    restart: unless-stopped
+    logging: *default-logging
+    security_opt:
+      - no-new-privileges:true
+    command:
+      - postgres
+      - -c
+      - shared_buffers=256MB
+      - -c
+      - effective_cache_size=768MB
+      - -c
+      - wal_buffers=16MB
+      - -c
+      - checkpoint_completion_target=0.9
+      - -c
+      - random_page_cost=1.1
+      - -c
+      - max_connections=100
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-vendazap}
+      POSTGRES_USER: ${POSTGRES_USER:-vendazap}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no arquivo .env}
+    volumes:
+      - vendazap_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-vendazap} -d ${POSTGRES_DB:-vendazap}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+          cpus: "1.5"
+
+  backend:
+    image: ghcr.io/${GHCR_OWNER:?Defina GHCR_OWNER no arquivo .env}/vendazap-backend:${IMAGE_TAG:-latest}
+    container_name: vendazap-backend
+    restart: unless-stopped
+    logging: *default-logging
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - DAC_READ_SEARCH
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      QUARKUS_DATASOURCE_JDBC_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-vendazap}
+      QUARKUS_DATASOURCE_USERNAME: ${POSTGRES_USER:-vendazap}
+      QUARKUS_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no arquivo .env}
+      DB_POOL_MIN_SIZE: ${DB_POOL_MIN_SIZE:-4}
+      DB_POOL_MAX_SIZE: ${DB_POOL_MAX_SIZE:-20}
+      JWT_ISSUER: ${JWT_ISSUER:-vendazap}
+      JWT_TTL_HOURS: ${JWT_TTL_HOURS:-12}
+      JWT_PUBLIC_KEY_LOCATION: ${JWT_PUBLIC_KEY_LOCATION:-file:///etc/vendazap/secrets/publicKey.pem}
+      JWT_PRIVATE_KEY_LOCATION: ${JWT_PRIVATE_KEY_LOCATION:-file:///etc/vendazap/secrets/privateKey.pem}
+      VENDAZAP_STORAGE_DIR: /var/www/uploads
+      VENDAZAP_PUBLIC_BASE_URL: ${VENDAZAP_PUBLIC_BASE_URL:?Defina VENDAZAP_PUBLIC_BASE_URL no arquivo .env}
+      VENDAZAP_SEED_DEMO: ${VENDAZAP_SEED_DEMO:-false}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    volumes:
+      - vendazap_uploads:/var/www/uploads
+      - ./secrets:/etc/vendazap/secrets:ro
+    deploy:
+      resources:
+        limits:
+          memory: 500M
+          cpus: "2.0"
+
+  nginx:
+    image: ghcr.io/${GHCR_OWNER:?Defina GHCR_OWNER no arquivo .env}/vendazap-nginx:${IMAGE_TAG:-latest}
+    container_name: vendazap-nginx
+    restart: unless-stopped
+    logging: *default-logging
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+      - CHOWN
+      - SETUID
+      - SETGID
+    depends_on:
+      - backend
+    volumes:
+      - vendazap_uploads:/var/www/uploads:ro
+    # Exposto apenas em loopback local; trafego externo entra 100% via Cloudflare Tunnel
+    ports:
+      - "127.0.0.1:80:80"
+    deploy:
+      resources:
+        limits:
+          memory: 300M
+          cpus: "0.5"
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: vendazap-cloudflared
+    restart: unless-stopped
+    logging: *default-logging
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:?Defina CLOUDFLARE_TUNNEL_TOKEN no arquivo .env}
+    depends_on:
+      - nginx
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+          cpus: "0.5"
+
+volumes:
+  vendazap_pgdata:
+  vendazap_uploads:

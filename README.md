@@ -116,6 +116,52 @@ Acesse `http://localhost`.
 
 ---
 
+## Deploy em Produção na VPS (4 GB / 4 vCPUs + Cloudflare Named Tunnel + CI/CD)
+
+A produção usa [docker-compose.prod.yml](./docker-compose.prod.yml) com **imagens pré-compiladas do GHCR** (zero build nativo na VPS) e **Cloudflare Named Tunnel** embutido (zero portas públicas abertas na VPS!).
+
+### 1. Configurar GitHub Actions CI/CD
+Os workflows já estão prontos em `.github/workflows/`:
+- **[ci.yml](./.github/workflows/ci.yml):** roda em todo Pull Request (`./mvnw clean test` + `npm run typecheck && npm run build`).
+- **[deploy.yml](./.github/workflows/deploy.yml):** em cada `push` na `main`, testa backend/frontend, compila e publica as imagens `vendazap-backend` (Quarkus Native) e `vendazap-nginx` (Quasar SPA) no `ghcr.io` e faz deploy automático via SSH na VPS.
+
+Cadastre estes **Secrets** em *GitHub → Settings → Secrets and variables → Actions*:
+- `VPS_HOST` — IP da sua VPS *(enquanto estiver vazio, o workflow publica as imagens no GHCR e pula o deploy SSH sem falhar)*
+- `VPS_USER` — usuário SSH da VPS (ex.: `ubuntu` ou `mario`)
+- `VPS_SSH_KEY` — chave privada SSH de acesso à VPS
+- `VPS_APP_DIR` — diretório do projeto na VPS (ex.: `/opt/vendazap`)
+- `VPS_PORT` — porta SSH (opcional, padrão `22`)
+- `GHCR_READ_TOKEN` — Personal Access Token com permissão `read:packages` (caso o pacote no GHCR seja privado)
+
+### 2. Preparação única da VPS (1ª vez)
+```bash
+sudo mkdir -p /opt/vendazap && sudo chown "$USER":"$USER" /opt/vendazap
+git clone https://github.com/mario-russo/<seu-repo>.git /opt/vendazap
+cd /opt/vendazap
+
+# 1. Gerar chaves RSA JWT exclusivas de producao (fora do Git)
+./scripts/generate-jwt-keys.sh
+
+# 2. Configurar variaveis de ambiente
+cp .env.example .env
+nano .env   # preencha POSTGRES_PASSWORD forte, VENDAZAP_PUBLIC_BASE_URL e CLOUDFLARE_TUNNEL_TOKEN
+
+# 3. Subir a stack inteira (Postgres + Quarkus Native + Nginx + Cloudflared)
+docker compose -f docker-compose.prod.yml pull
+docker compose -f docker-compose.prod.yml up -d
+```
+
+No painel **Cloudflare Zero Trust → Networks → Tunnels → Public Hostname**:
+- Aponte seu domínio (ex.: `vendazap.com.br`) para o serviço **`http://nginx:80`**.
+- No firewall da VPS (`ufw`), deixe **apenas a porta SSH** aberta — nem `80`, nem `443`, nem `8080`, nem `5432` precisam ficar expostas na internet!
+
+### 3. Agendar Backup Diário na VPS (`crontab -e`)
+```cron
+0 3 * * * COMPOSE_FILE=docker-compose.prod.yml /opt/vendazap/scripts/backup.sh >> /var/log/vendazap-backup.log 2>&1
+```
+
+---
+
 ## Guia para Implementar Novas Funcionalidades
 
 Toda nova funcionalidade deve seguir o fluxo abaixo de **dentro para fora** (Domínio → Aplicação → Infraestrutura → Testes → Frontend), preservando a arquitetura hexagonal, a performance e a compatibilidade com **Quarkus Native Image**.

@@ -5,6 +5,7 @@ import br.com.mariorusso.vendazap.domain.exception.InvalidDomainValueException;
 import br.com.mariorusso.vendazap.domain.exception.ResourceNotFoundException;
 import br.com.mariorusso.vendazap.domain.model.DashboardMetrics;
 import br.com.mariorusso.vendazap.domain.model.Store;
+import br.com.mariorusso.vendazap.domain.policy.ImageSignatureValidator;
 import br.com.mariorusso.vendazap.domain.port.in.ManageStoreUseCase;
 import br.com.mariorusso.vendazap.domain.port.out.FileStoragePort;
 import br.com.mariorusso.vendazap.domain.port.out.OrderRepository;
@@ -98,9 +99,11 @@ public final class ManageStoreApplicationService implements ManageStoreUseCase {
         if (!ALLOWED_CONTENT_TYPES.contains(normalizedType)) {
             throw new InvalidDomainValueException("Formato de imagem inválido. Use PNG, JPG ou WEBP.");
         }
+        // Verify real file signature (magic bytes) to prevent spoofed Content-Type payloads
+        String verifiedMimeType = ImageSignatureValidator.detectAndValidateMimeType(data);
         // Intentionally outside DB transaction so disk/object I/O does not hold DB connections
         getStore(storeId);
-        return fileStoragePort.storeImage(storeId, originalFilename, normalizedType, data);
+        return fileStoragePort.storeImage(storeId, originalFilename, verifiedMimeType, data);
     }
 
     @Override

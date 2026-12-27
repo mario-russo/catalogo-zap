@@ -104,6 +104,9 @@ public final class Order {
         if (items == null || items.isEmpty()) {
             throw new InvalidDomainValueException("O pedido deve conter ao menos um item.");
         }
+        if (items.size() > 50) {
+            throw new InvalidDomainValueException("O pedido pode conter no máximo 50 itens.");
+        }
         String normalizedNotes = (notes == null || notes.isBlank()) ? null : notes.trim();
         if (normalizedNotes != null && normalizedNotes.length() > 400) {
             throw new InvalidDomainValueException("Observação do pedido deve ter no máximo 400 caracteres.");

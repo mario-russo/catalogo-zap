@@ -341,7 +341,7 @@ public final class RestDtos {
             @NotNull PaymentMethod paymentMethod,
             @Min(0) Long changeForCents,
             @Size(max = 400) String notes,
-            @NotEmpty @Valid List<PlaceOrderItemRequest> items
+            @NotEmpty @Size(max = 50) @Valid List<PlaceOrderItemRequest> items
     ) {}
 
     public record PlacedOrderResponse(

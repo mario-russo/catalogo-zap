@@ -63,7 +63,10 @@ public final class StorefrontApplicationService implements StorefrontUseCase {
     public StorefrontCatalog getPublicCatalog(String rawSlug, UUID categoryId, String search, PageQuery pageQuery) {
         Store store = getStoreHeader(rawSlug);
         List<Category> categories = categoryRepository.findAllByStoreId(store.getId());
-        String normalizedSearch = (search == null || search.isBlank()) ? null : search.trim();
+        String trimmedSearch = (search == null || search.isBlank()) ? null : search.trim();
+        String normalizedSearch = (trimmedSearch != null && trimmedSearch.length() > 80)
+                ? trimmedSearch.substring(0, 80)
+                : trimmedSearch;
         PageResult<Product> products = productRepository.findPageByStore(
                 store.getId(),
                 categoryId,

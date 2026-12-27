@@ -8,3 +8,5 @@ backend/uploads
 *.log
 .env
 .env.local
+secrets/
+backups/

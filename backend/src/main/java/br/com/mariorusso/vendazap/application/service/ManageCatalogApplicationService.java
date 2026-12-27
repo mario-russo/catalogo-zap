@@ -155,6 +155,7 @@ public final class ManageCatalogApplicationService implements ManageCatalogUseCa
         if (search == null || search.isBlank()) {
             return null;
         }
-        return search.trim();
+        String trimmed = search.trim();
+        return trimmed.length() > 80 ? trimmed.substring(0, 80) : trimmed;
     }
 }

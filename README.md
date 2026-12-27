@@ -88,16 +88,29 @@ venda-sass/
 
 ## Subir Stack Completa em Modo Nativo (Docker Compose)
 
-```bash
-docker compose up -d --build
-```
+1. **Gerar as chaves JWT em `secrets/` (pasta ignorada no Git):**
+   ```bash
+   ./scripts/generate-jwt-keys.sh
+   ```
+   O `docker-compose.yml` monta `./secrets` em modo somente-leitura e injeta `MP_JWT_VERIFY_PUBLICKEY_LOCATION` e `SMALLRYE_JWT_SIGN_KEY_LOCATION` via variáveis de ambiente.
+
+2. **Subir os containers:**
+   ```bash
+   docker compose up -d --build
+   ```
 
 Acesse `http://localhost`.
 
-**Limites de recursos configurados no `docker-compose.yml`:**
-- `vendazap-backend` (Quarkus Native): máx. `500M` RAM / `1.0` CPU (`-XX:MaximumHeapSizePercent=65`)
-- `vendazap-nginx` (Nginx + Quasar SPA): máx. `300M` RAM / `0.5` CPU
-- `vendazap-postgres` (PostgreSQL 17): máx. `512M` RAM / `1.0` CPU
+**Segurança e limites configurados:**
+- **Rate limit no Nginx (HTTP `429`):** `/api/auth/` (`10 req/min`, burst 10), criação de pedidos públicos (`10 req/min`, burst 5) e API geral (`30 req/s`, burst 40), usando `CF-Connecting-IP` quando atrás da Cloudflare.
+- **Limites de recursos no `docker-compose.yml`:**
+  - `vendazap-backend` (Quarkus Native): máx. `500M` RAM / `1.0` CPU (`-XX:MaximumHeapSizePercent=65`)
+  - `vendazap-nginx` (Nginx + Quasar SPA): máx. `300M` RAM / `0.5` CPU
+  - `vendazap-postgres` (PostgreSQL 17): máx. `512M` RAM / `1.0` CPU
+- **Backup automático (`./scripts/backup.sh`):** gera `postgres.sql.gz` e `uploads.tar.gz` em `backups/` (ignorado no Git) com rotação de 14 dias. Para agendar todo dia às 03:00 na VPS via `crontab -e`:
+  ```cron
+  0 3 * * * /caminho/para/venda-sass/scripts/backup.sh >> /var/log/vendazap-backup.log 2>&1
+  ```
 
 *(Caso queira testar no celular rapidamente, exponha a porta `80` com Cloudflare Tunnel: `docker run --rm --network host cloudflare/cloudflared:latest tunnel --url http://localhost:80`. Obs.: para o preview de logo no WhatsApp funcionar, use um domínio próprio com HTTPS em vez de `*.trycloudflare.com`.)*
 

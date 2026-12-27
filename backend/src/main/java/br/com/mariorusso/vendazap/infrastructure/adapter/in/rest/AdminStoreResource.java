@@ -67,12 +67,20 @@ public class AdminStoreResource {
         return RestDtos.DashboardResponse.from(metrics);
     }
 
+    private static final long MAX_UPLOAD_BYTES = 5L * 1024 * 1024;
+
     @POST
     @Path("/uploads")
     @Consumes(MediaType.MULTIPART_FORM_DATA)
     public RestDtos.UploadResponse uploadImage(@RestForm("file") FileUpload file) {
         if (file == null || file.uploadedFile() == null) {
             throw new InvalidDomainValueException("Arquivo de imagem é obrigatório.");
+        }
+        if (file.size() <= 0) {
+            throw new InvalidDomainValueException("Arquivo de imagem vazio.");
+        }
+        if (file.size() > MAX_UPLOAD_BYTES) {
+            throw new InvalidDomainValueException("Imagem excede o tamanho máximo permitido de 5MB.");
         }
         try {
             byte[] bytes = Files.readAllBytes(file.uploadedFile());

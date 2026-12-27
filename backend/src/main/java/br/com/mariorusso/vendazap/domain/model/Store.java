@@ -8,6 +8,7 @@ import br.com.mariorusso.vendazap.domain.vo.Money;
 import br.com.mariorusso.vendazap.domain.vo.PhoneNumber;
 import br.com.mariorusso.vendazap.domain.vo.Plan;
 import br.com.mariorusso.vendazap.domain.vo.Slug;
+import br.com.mariorusso.vendazap.domain.vo.StoreImagePath;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -52,7 +53,7 @@ public final class Store {
         this.slug = requireNonNull(slug, "Slug é obrigatório.");
         this.whatsapp = requireNonNull(whatsapp, "WhatsApp é obrigatório.");
         this.description = normalizeOptional(description, 400);
-        this.logoUrl = normalizeOptional(logoUrl, 500);
+        this.logoUrl = StoreImagePath.validateOptional(id, logoUrl);
         this.primaryColor = primaryColor != null ? primaryColor : HexColor.DEFAULT;
         this.deliveryFee = deliveryFee != null ? deliveryFee : Money.zero();
         this.pixKey = normalizeOptional(pixKey, 140);
@@ -112,7 +113,7 @@ public final class Store {
         this.slug = requireNonNull(slug, "Slug é obrigatório.");
         this.whatsapp = requireNonNull(whatsapp, "WhatsApp é obrigatório.");
         this.description = normalizeOptional(description, 400);
-        this.logoUrl = normalizeOptional(logoUrl, 500);
+        this.logoUrl = StoreImagePath.validateOptional(id, logoUrl);
         this.primaryColor = primaryColor != null ? primaryColor : HexColor.DEFAULT;
         this.deliveryFee = deliveryFee != null ? deliveryFee : Money.zero();
         this.pixKey = normalizeOptional(pixKey, 140);

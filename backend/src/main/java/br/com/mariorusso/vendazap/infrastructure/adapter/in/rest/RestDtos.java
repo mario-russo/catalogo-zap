@@ -81,7 +81,7 @@ public final class RestDtos {
     public record RegisterRequest(
             @NotBlank @Size(max = 120) String ownerName,
             @NotBlank @Email String email,
-            @NotBlank @Size(min = 6, max = 100) String password,
+            @NotBlank @Size(min = 8, max = 100) String password,
             @NotBlank @Size(max = 100) String storeName,
             String storeSlug,
             @NotBlank String whatsapp

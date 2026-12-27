@@ -18,6 +18,10 @@ import br.com.mariorusso.vendazap.domain.vo.Slug;
 
 public final class AuthApplicationService implements AuthUseCase {
 
+    // Valid BCrypt hash used when email is not found to prevent timing-based user enumeration
+    private static final String DUMMY_BCRYPT_HASH =
+            "$2a$10$7EqJtq98hPqEX7fNZaFWoOHi6s4eU5H9lQ6uW6n2xN9lG7J1q0H5.";
+
     private final UserRepository userRepository;
     private final StoreRepository storeRepository;
     private final PasswordHasher passwordHasher;
@@ -43,8 +47,8 @@ public final class AuthApplicationService implements AuthUseCase {
         if (command == null) {
             throw new InvalidDomainValueException("Dados de cadastro são obrigatórios.");
         }
-        if (command.password() == null || command.password().length() < 6 || command.password().length() > 100) {
-            throw new InvalidDomainValueException("A senha deve ter entre 6 e 100 caracteres.");
+        if (command.password() == null || command.password().length() < 8 || command.password().length() > 100) {
+            throw new InvalidDomainValueException("A senha deve ter entre 8 e 100 caracteres.");
         }
 
         Email email = Email.of(command.email());
@@ -85,8 +89,12 @@ public final class AuthApplicationService implements AuthUseCase {
             throw new UnauthorizedException("E-mail ou senha inválidos.");
         }
 
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new UnauthorizedException("E-mail ou senha inválidos."));
+        User user = userRepository.findByEmail(email).orElse(null);
+        if (user == null) {
+            // Equalize timing with valid-email bcrypt verification
+            passwordHasher.matches(command.password(), DUMMY_BCRYPT_HASH);
+            throw new UnauthorizedException("E-mail ou senha inválidos.");
+        }
 
         if (!passwordHasher.matches(command.password(), user.getPasswordHash())) {
             throw new UnauthorizedException("E-mail ou senha inválidos.");

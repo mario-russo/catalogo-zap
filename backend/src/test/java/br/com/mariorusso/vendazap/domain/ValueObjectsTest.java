@@ -10,9 +10,11 @@ import br.com.mariorusso.vendazap.domain.vo.OrderStatus;
 import br.com.mariorusso.vendazap.domain.vo.PhoneNumber;
 import br.com.mariorusso.vendazap.domain.vo.Plan;
 import br.com.mariorusso.vendazap.domain.vo.Slug;
+import br.com.mariorusso.vendazap.domain.vo.StoreImagePath;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -87,5 +89,24 @@ class ValueObjectsTest {
         PageResult<String> page = PageResult.of(List.of("a", "b"), new PageQuery(0, 2), 5);
         assertThat(page.totalPages()).isEqualTo(3);
         assertThat(page.hasNext()).isTrue();
+    }
+
+    @Test
+    void storeImagePathShouldOnlyAllowOwnStoreUploadedImages() {
+        UUID storeA = UUID.randomUUID();
+        UUID storeB = UUID.randomUUID();
+        String valid = "/uploads/" + storeA + "/" + UUID.randomUUID() + ".jpg";
+
+        assertThat(StoreImagePath.validateOptional(storeA, null)).isNull();
+        assertThat(StoreImagePath.validateOptional(storeA, valid)).isEqualTo(valid);
+
+        assertThatThrownBy(() -> StoreImagePath.validateOptional(storeA, "/uploads/" + storeB + "/" + UUID.randomUUID() + ".jpg"))
+                .isInstanceOf(InvalidDomainValueException.class);
+        assertThatThrownBy(() -> StoreImagePath.validateOptional(storeA, "https://evil.example.com/pixel.png"))
+                .isInstanceOf(InvalidDomainValueException.class);
+        assertThatThrownBy(() -> StoreImagePath.validateOptional(storeA, "javascript:alert(1)"))
+                .isInstanceOf(InvalidDomainValueException.class);
+        assertThatThrownBy(() -> StoreImagePath.validateOptional(storeA, "/uploads/" + storeA + "/../../etc/passwd"))
+                .isInstanceOf(InvalidDomainValueException.class);
     }
 }

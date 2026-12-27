@@ -33,7 +33,7 @@ public class DemoDataSeeder {
         AuthUseCase.AuthResult created = authUseCase.register(new AuthUseCase.RegisterCommand(
                 "Ana Confeiteira",
                 "demo@vendazap.com.br",
-                "demo123",
+                "demo1234",
                 "Doceria da Ana",
                 "doceria-demo",
                 "11999998888"

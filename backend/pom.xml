@@ -147,6 +147,8 @@
                         <native.image.path>${project.build.directory}/${project.build.finalName}-runner</native.image.path>
                         <java.util.logging.manager>org.jboss.logmanager.LogManager</java.util.logging.manager>
                         <maven.home>${maven.home}</maven.home>
+                        <mp.jwt.verify.publickey.location>file://${project.basedir}/src/main/resources/keys/publicKey.pem</mp.jwt.verify.publickey.location>
+                        <smallrye.jwt.sign.key.location>file://${project.basedir}/src/main/resources/keys/privateKey.pem</smallrye.jwt.sign.key.location>
                     </systemPropertyVariables>
                 </configuration>
             </plugin>

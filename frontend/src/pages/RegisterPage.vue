@@ -27,11 +27,11 @@
             />
             <q-input
               v-model="form.password"
-              label="Senha (mín. 6 caracteres)"
+              label="Senha (mín. 8 caracteres)"
               type="password"
               outlined
               dense
-              :rules="[(v) => (v && v.length >= 6) || 'Mínimo 6 caracteres']"
+              :rules="[(v) => (v && v.length >= 8) || 'Mínimo 8 caracteres']"
             />
             <q-separator class="q-my-sm" />
             <q-input

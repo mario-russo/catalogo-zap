@@ -42,9 +42,6 @@
             Ainda não tem loja?
             <router-link to="/register" class="text-primary text-weight-bold">Criar grátis</router-link>
           </div>
-          <div class="text-center q-mt-xs text-caption text-grey-6">
-            Conta demo: demo@vendazap.com.br / demo123
-          </div>
         </q-card>
       </q-page>
     </q-page-container>

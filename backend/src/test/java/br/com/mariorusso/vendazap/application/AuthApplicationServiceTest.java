@@ -26,6 +26,8 @@ import java.util.function.Supplier;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -99,5 +101,15 @@ class AuthApplicationServiceTest {
 
         AuthUseCase.AuthResult res = service.login(new AuthUseCase.LoginCommand("ana@loja.com", "secret123"));
         assertThat(res.accessToken()).isEqualTo("jwt-ok");
+    }
+
+    @Test
+    void loginWithUnknownEmailShouldStillInvokeDummyHashCheck() {
+        when(userRepository.findByEmail(Email.of("naoexiste@loja.com"))).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.login(new AuthUseCase.LoginCommand("naoexiste@loja.com", "secret123")))
+                .isInstanceOf(UnauthorizedException.class);
+
+        verify(passwordHasher).matches(eq("secret123"), any());
     }
 }

@@ -4,6 +4,7 @@ import br.com.mariorusso.vendazap.domain.exception.BusinessRuleException;
 import br.com.mariorusso.vendazap.domain.exception.ForbiddenOperationException;
 import br.com.mariorusso.vendazap.domain.exception.InvalidDomainValueException;
 import br.com.mariorusso.vendazap.domain.vo.Money;
+import br.com.mariorusso.vendazap.domain.vo.StoreImagePath;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -45,7 +46,7 @@ public final class Product {
             throw new InvalidDomainValueException("Preço do produto é obrigatório.");
         }
         this.price = price;
-        this.imageUrl = normalizeOptional(imageUrl, 500);
+        this.imageUrl = StoreImagePath.validateOptional(storeId, imageUrl);
         this.available = available;
         this.sortOrder = Math.max(0, sortOrder);
         this.createdAt = createdAt != null ? createdAt : Instant.now();
@@ -106,7 +107,7 @@ public final class Product {
             throw new InvalidDomainValueException("Preço do produto é obrigatório.");
         }
         this.price = price;
-        this.imageUrl = normalizeOptional(imageUrl, 500);
+        this.imageUrl = StoreImagePath.validateOptional(storeId, imageUrl);
         this.available = available;
         this.sortOrder = Math.max(0, sortOrder);
     }

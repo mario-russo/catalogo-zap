@@ -13,6 +13,7 @@ import br.com.mariorusso.vendazap.domain.port.in.StorefrontUseCase;
 import br.com.mariorusso.vendazap.domain.vo.DeliveryType;
 import br.com.mariorusso.vendazap.domain.vo.OrderStatus;
 import br.com.mariorusso.vendazap.domain.vo.PaymentMethod;
+import io.quarkus.runtime.annotations.RegisterForReflection;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Max;
@@ -26,6 +27,29 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
+@RegisterForReflection(targets = {
+        RestDtos.ApiErrorResponse.class,
+        RestDtos.PageResponse.class,
+        RestDtos.RegisterRequest.class,
+        RestDtos.LoginRequest.class,
+        RestDtos.UserResponse.class,
+        RestDtos.StoreResponse.class,
+        RestDtos.AuthResponse.class,
+        RestDtos.UpdateStoreRequest.class,
+        RestDtos.UploadResponse.class,
+        RestDtos.DashboardResponse.class,
+        RestDtos.CategoryRequest.class,
+        RestDtos.CategoryResponse.class,
+        RestDtos.ProductRequest.class,
+        RestDtos.ProductResponse.class,
+        RestDtos.OrderItemResponse.class,
+        RestDtos.OrderResponse.class,
+        RestDtos.UpdateOrderStatusRequest.class,
+        RestDtos.StorefrontCatalogResponse.class,
+        RestDtos.PlaceOrderItemRequest.class,
+        RestDtos.PlaceOrderRequest.class,
+        RestDtos.PlacedOrderResponse.class
+})
 public final class RestDtos {
 
     private RestDtos() {}

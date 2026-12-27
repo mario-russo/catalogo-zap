@@ -9,7 +9,7 @@ import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
-import jakarta.ws.rs.core.Response;
+import org.jboss.resteasy.reactive.RestResponse;
 
 @Path("/api/auth")
 @Consumes(MediaType.APPLICATION_JSON)
@@ -22,7 +22,7 @@ public class AuthResource {
 
     @POST
     @Path("/register")
-    public Response register(@Valid RestDtos.RegisterRequest request) {
+    public RestResponse<RestDtos.AuthResponse> register(@Valid RestDtos.RegisterRequest request) {
         AuthUseCase.AuthResult result = authUseCase.register(new AuthUseCase.RegisterCommand(
                 request.ownerName(),
                 request.email(),
@@ -31,9 +31,7 @@ public class AuthResource {
                 request.storeSlug(),
                 request.whatsapp()
         ));
-        return Response.status(Response.Status.CREATED)
-                .entity(RestDtos.AuthResponse.from(result))
-                .build();
+        return RestResponse.status(RestResponse.Status.CREATED, RestDtos.AuthResponse.from(result));
     }
 
     @POST

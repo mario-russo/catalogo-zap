@@ -16,8 +16,8 @@ import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.CacheControl;
 import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
-import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.UriInfo;
+import org.jboss.resteasy.reactive.RestResponse;
 
 import java.util.UUID;
 
@@ -31,7 +31,7 @@ public class PublicStorefrontResource {
     @GET
     @Path("/stores/{slug}")
     @Produces(MediaType.APPLICATION_JSON)
-    public Response getCatalog(
+    public RestResponse<RestDtos.StorefrontCatalogResponse> getCatalog(
             @PathParam("slug") String slug,
             @QueryParam("categoryId") UUID categoryId,
             @QueryParam("search") String search,
@@ -43,7 +43,8 @@ public class PublicStorefrontResource {
         );
         CacheControl cc = new CacheControl();
         cc.setMaxAge(15);
-        return Response.ok(RestDtos.StorefrontCatalogResponse.from(catalog))
+        return RestResponse.ResponseBuilder
+                .ok(RestDtos.StorefrontCatalogResponse.from(catalog))
                 .cacheControl(cc)
                 .build();
     }
@@ -52,7 +53,7 @@ public class PublicStorefrontResource {
     @Path("/stores/{slug}/orders")
     @Consumes(MediaType.APPLICATION_JSON)
     @Produces(MediaType.APPLICATION_JSON)
-    public Response placeOrder(
+    public RestResponse<RestDtos.PlacedOrderResponse> placeOrder(
             @PathParam("slug") String slug,
             @Valid RestDtos.PlaceOrderRequest request
     ) {
@@ -71,15 +72,13 @@ public class PublicStorefrontResource {
                                 .toList()
                 )
         );
-        return Response.status(Response.Status.CREATED)
-                .entity(RestDtos.PlacedOrderResponse.from(result))
-                .build();
+        return RestResponse.status(RestResponse.Status.CREATED, RestDtos.PlacedOrderResponse.from(result));
     }
 
     @GET
     @Path("/og/{slug}")
     @Produces(MediaType.TEXT_HTML + ";charset=UTF-8")
-    public Response getOpenGraphPreview(@PathParam("slug") String slug, @Context UriInfo uriInfo) {
+    public RestResponse<String> getOpenGraphPreview(@PathParam("slug") String slug, @Context UriInfo uriInfo) {
         Store store = storefrontUseCase.getStoreHeader(slug);
         String baseUrl = uriInfo.getBaseUri().toString().replaceAll("/+$", "");
         String siteName = escapeHtml(store.getName());
@@ -123,7 +122,7 @@ public class PublicStorefrontResource {
                 </html>
                 """.formatted(title, description, siteName, title, description, storeUrl, title, description, imageTags, storeUrl, title);
 
-        return Response.ok(html).build();
+        return RestResponse.ok(html);
     }
 
     private static String detectImageMimeType(String url) {

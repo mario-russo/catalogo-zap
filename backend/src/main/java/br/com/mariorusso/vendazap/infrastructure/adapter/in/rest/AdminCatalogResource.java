@@ -18,7 +18,7 @@ import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
-import jakarta.ws.rs.core.Response;
+import org.jboss.resteasy.reactive.RestResponse;
 
 import java.util.List;
 import java.util.UUID;
@@ -46,13 +46,11 @@ public class AdminCatalogResource {
 
     @POST
     @Path("/categories")
-    public Response createCategory(@Valid RestDtos.CategoryRequest request) {
+    public RestResponse<RestDtos.CategoryResponse> createCategory(@Valid RestDtos.CategoryRequest request) {
         Category created = catalogUseCase.createCategory(
                 storeContext.currentStoreId(), request.name(), request.sortOrder()
         );
-        return Response.status(Response.Status.CREATED)
-                .entity(RestDtos.CategoryResponse.from(created))
-                .build();
+        return RestResponse.status(RestResponse.Status.CREATED, RestDtos.CategoryResponse.from(created));
     }
 
     @PUT
@@ -69,9 +67,9 @@ public class AdminCatalogResource {
 
     @DELETE
     @Path("/categories/{id}")
-    public Response deleteCategory(@PathParam("id") UUID categoryId) {
+    public RestResponse<Void> deleteCategory(@PathParam("id") UUID categoryId) {
         catalogUseCase.deleteCategory(storeContext.currentStoreId(), categoryId);
-        return Response.noContent().build();
+        return RestResponse.noContent();
     }
 
     @GET
@@ -93,14 +91,12 @@ public class AdminCatalogResource {
 
     @POST
     @Path("/products")
-    public Response createProduct(@Valid RestDtos.ProductRequest request) {
+    public RestResponse<RestDtos.ProductResponse> createProduct(@Valid RestDtos.ProductRequest request) {
         Product created = catalogUseCase.createProduct(
                 storeContext.currentStoreId(),
                 toCommand(request)
         );
-        return Response.status(Response.Status.CREATED)
-                .entity(RestDtos.ProductResponse.from(created))
-                .build();
+        return RestResponse.status(RestResponse.Status.CREATED, RestDtos.ProductResponse.from(created));
     }
 
     @PUT
@@ -119,9 +115,9 @@ public class AdminCatalogResource {
 
     @DELETE
     @Path("/products/{id}")
-    public Response deleteProduct(@PathParam("id") UUID productId) {
+    public RestResponse<Void> deleteProduct(@PathParam("id") UUID productId) {
         catalogUseCase.deleteProduct(storeContext.currentStoreId(), productId);
-        return Response.noContent().build();
+        return RestResponse.noContent();
     }
 
     private static ManageCatalogUseCase.SaveProductCommand toCommand(RestDtos.ProductRequest r) {

@@ -11,6 +11,7 @@ import jakarta.ws.rs.core.Response;
 
 import java.io.IOException;
 import java.nio.file.Files;
+import java.util.Locale;
 
 @Path("/uploads")
 @PermitAll
@@ -26,12 +27,25 @@ public class UploadsResource {
         if (!Files.exists(filePath) || !Files.isRegularFile(filePath)) {
             return Response.status(Response.Status.NOT_FOUND).build();
         }
-        String contentType = Files.probeContentType(filePath);
+        String contentType = resolveContentType(filePath, filename);
         CacheControl cc = new CacheControl();
         cc.setMaxAge(2592000);
         return Response.ok(filePath.toFile())
-                .type(contentType != null ? contentType : "application/octet-stream")
+                .type(contentType)
                 .cacheControl(cc)
                 .build();
+    }
+
+    /**
+     * Explicit extension fallback so minimal Native Image containers (without /etc/mime.types)
+     * always return the correct image MIME type.
+     */
+    private static String resolveContentType(java.nio.file.Path filePath, String filename) throws IOException {
+        String lower = filename.toLowerCase(Locale.ROOT);
+        if (lower.endsWith(".jpg") || lower.endsWith(".jpeg")) return "image/jpeg";
+        if (lower.endsWith(".png")) return "image/png";
+        if (lower.endsWith(".webp")) return "image/webp";
+        String probed = Files.probeContentType(filePath);
+        return probed != null ? probed : "application/octet-stream";
     }
 }

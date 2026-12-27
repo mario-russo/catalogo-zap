@@ -33,16 +33,23 @@ MVP completo de catálogo digital multi-tenant com checkout direto para WhatsApp
    ```
    Acesse `http://localhost:9000`.
 
-## Rodar todos os testes do Backend (Unidade + ArchUnit + Integração PostgreSQL real)
+## Rodar testes do Backend
 
+### Modo JVM (Unidade + ArchUnit + Integração PostgreSQL real)
 ```bash
 cd backend
 ./mvnw test
 ```
 
-## Subir stack completa (PostgreSQL + Quarkus + Quasar + Nginx)
+### Modo Nativo (compila executável nativo via Mandrel/Docker e roda `VendaZapNativeIT`)
+```bash
+cd backend
+./mvnw verify -Dnative
+```
+
+## Subir stack completa em Modo Nativo (PostgreSQL + Quarkus Native + Quasar + Nginx)
 
 ```bash
 docker compose up --build
 ```
-Acesse `http://localhost`.
+Acesse `http://localhost` *(o `Dockerfile` JVM continua disponível em `backend/Dockerfile` caso queira build rápido sem compilação nativa)*.

@@ -25,7 +25,10 @@ class ValueObjectsTest {
         Money total = unit.multiply(3).add(Money.ofCents(500));
 
         assertThat(total.cents()).isEqualTo(4250);
-        assertThat(total.formatBrl()).contains("42,50");
+        assertThat(total.formatBrl()).isEqualTo("R$ 42,50");
+        assertThat(Money.zero().formatBrl()).isEqualTo("R$ 0,00");
+        assertThat(Money.ofCents(5).formatBrl()).isEqualTo("R$ 0,05");
+        assertThat(Money.ofCents(123456).formatBrl()).isEqualTo("R$ 1.234,56");
         assertThatThrownBy(() -> Money.ofCents(-1))
                 .isInstanceOf(InvalidDomainValueException.class);
     }

@@ -2,12 +2,7 @@ package br.com.mariorusso.vendazap.domain.vo;
 
 import br.com.mariorusso.vendazap.domain.exception.InvalidDomainValueException;
 
-import java.text.NumberFormat;
-import java.util.Locale;
-
 public record Money(long cents) implements Comparable<Money> {
-
-    private static final Locale PT_BR = Locale.of("pt", "BR");
 
     public Money {
         if (cents < 0) {
@@ -45,9 +40,29 @@ public record Money(long cents) implements Comparable<Money> {
         return cents > 0L;
     }
 
+    /**
+     * Pure, locale-independent BRL formatter (Native Image friendly: zero ICU/NumberFormat overhead).
+     */
     public String formatBrl() {
-        NumberFormat nf = NumberFormat.getCurrencyInstance(PT_BR);
-        return nf.format(cents / 100.0);
+        long reais = cents / 100;
+        long centavos = cents % 100;
+
+        String rawReais = Long.toString(reais);
+        StringBuilder formatted = new StringBuilder(rawReais.length() + 8);
+        formatted.append("R$ ");
+        int len = rawReais.length();
+        for (int i = 0; i < len; i++) {
+            if (i > 0 && (len - i) % 3 == 0) {
+                formatted.append('.');
+            }
+            formatted.append(rawReais.charAt(i));
+        }
+        formatted.append(',');
+        if (centavos < 10) {
+            formatted.append('0');
+        }
+        formatted.append(centavos);
+        return formatted.toString();
     }
 
     @Override

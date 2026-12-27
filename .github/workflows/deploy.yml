@@ -134,10 +134,21 @@ jobs:
     name: Deploy to Production VPS
     needs: [publish-backend-native, publish-nginx]
     runs-on: ubuntu-latest
-    # Runs automatically once VPS_HOST secret is configured in GitHub repository settings
-    if: ${{ secrets.VPS_HOST != '' }}
     steps:
+      - name: Check if VPS secrets are configured
+        id: check
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+        run: |
+          if [ -n "$VPS_HOST" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "Secret VPS_HOST ainda nao configurado — pulando deploy SSH."
+          fi
+
       - name: Deploy via SSH (zero-build pull & restart)
+        if: steps.check.outputs.enabled == 'true'
         uses: appleboy/ssh-action@v1.2.2
         with:
           host: ${{ secrets.VPS_HOST }}

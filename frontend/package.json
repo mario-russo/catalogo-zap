@@ -10,7 +10,6 @@
     "#q-app/*": "@quasar/app-vite/*"
   },
   "scripts": {
-    "postinstall": "quasar prepare",
     "dev": "quasar dev",
     "build": "quasar build",
     "typecheck": "quasar prepare && vue-tsc --noEmit"

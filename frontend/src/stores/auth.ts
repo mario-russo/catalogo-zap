@@ -8,6 +8,8 @@ export const useAuthStore = defineStore('auth', () => {
   const store = ref<StoreDto | null>(JSON.parse(localStorage.getItem('vendazap_store') || 'null'));
 
   const isAuthenticated = computed(() => Boolean(token.value));
+  const isSuperAdmin = computed(() => Boolean(user.value?.superAdmin));
+  const isPro = computed(() => store.value?.plan === 'PRO');
 
   function setSession(data: AuthResponse) {
     token.value = data.accessToken;
@@ -38,5 +40,5 @@ export const useAuthStore = defineStore('auth', () => {
     localStorage.removeItem('vendazap_store');
   }
 
-  return { token, user, store, isAuthenticated, setSession, updateStore, refreshStore, logout };
+  return { token, user, store, isAuthenticated, isSuperAdmin, isPro, setSession, updateStore, refreshStore, logout };
 });

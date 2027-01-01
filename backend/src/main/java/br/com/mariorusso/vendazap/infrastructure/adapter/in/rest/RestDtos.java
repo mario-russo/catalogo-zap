@@ -4,15 +4,20 @@ import br.com.mariorusso.vendazap.domain.model.Category;
 import br.com.mariorusso.vendazap.domain.model.DashboardMetrics;
 import br.com.mariorusso.vendazap.domain.model.Order;
 import br.com.mariorusso.vendazap.domain.model.OrderItem;
+import br.com.mariorusso.vendazap.domain.model.PlatformOverview;
+import br.com.mariorusso.vendazap.domain.model.PlatformStoreSummary;
 import br.com.mariorusso.vendazap.domain.model.Product;
 import br.com.mariorusso.vendazap.domain.model.Store;
 import br.com.mariorusso.vendazap.domain.model.User;
 import br.com.mariorusso.vendazap.domain.pagination.PageResult;
 import br.com.mariorusso.vendazap.domain.port.in.AuthUseCase;
+import br.com.mariorusso.vendazap.domain.port.in.ManageSubscriptionUseCase;
 import br.com.mariorusso.vendazap.domain.port.in.StorefrontUseCase;
+import br.com.mariorusso.vendazap.domain.vo.BillingCycle;
 import br.com.mariorusso.vendazap.domain.vo.DeliveryType;
 import br.com.mariorusso.vendazap.domain.vo.OrderStatus;
 import br.com.mariorusso.vendazap.domain.vo.PaymentMethod;
+import br.com.mariorusso.vendazap.domain.vo.Plan;
 import io.quarkus.runtime.annotations.RegisterForReflection;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
@@ -48,7 +53,13 @@ import java.util.UUID;
         RestDtos.StorefrontCatalogResponse.class,
         RestDtos.PlaceOrderItemRequest.class,
         RestDtos.PlaceOrderRequest.class,
-        RestDtos.PlacedOrderResponse.class
+        RestDtos.PlacedOrderResponse.class,
+        RestDtos.SubscriptionInfoResponse.class,
+        RestDtos.UpgradePixRequest.class,
+        RestDtos.UpgradePixResponse.class,
+        RestDtos.PlatformOverviewResponse.class,
+        RestDtos.PlatformStoreResponse.class,
+        RestDtos.ActivateProRequest.class
 })
 public final class RestDtos {
 
@@ -92,9 +103,9 @@ public final class RestDtos {
             @NotBlank String password
     ) {}
 
-    public record UserResponse(UUID id, String name, String email) {
-        public static UserResponse from(User u) {
-            return new UserResponse(u.getId(), u.getName(), u.getEmail().value());
+    public record UserResponse(UUID id, String name, String email, boolean superAdmin) {
+        public static UserResponse from(User u, boolean superAdmin) {
+            return new UserResponse(u.getId(), u.getName(), u.getEmail().value(), superAdmin);
         }
     }
 
@@ -112,9 +123,16 @@ public final class RestDtos {
             boolean open,
             String plan,
             int maxProducts,
-            boolean showsWatermark
+            boolean showsWatermark,
+            boolean allowsDashboard,
+            Instant planExpiresAt,
+            boolean proExpired,
+            boolean expiringSoon,
+            Integer daysUntilExpiration
     ) {
         public static StoreResponse from(Store s) {
+            Instant now = Instant.now();
+            Plan effective = s.effectivePlan(now);
             return new StoreResponse(
                     s.getId(),
                     s.getName(),
@@ -127,14 +145,21 @@ public final class RestDtos {
                     s.getPixKey(),
                     s.hasPixConfigured(),
                     s.isOpen(),
-                    s.getPlan().name(),
-                    s.getPlan().maxProducts(),
-                    s.getPlan().showsWatermark()
+                    effective.name(),
+                    effective.maxProducts(),
+                    effective.showsWatermark(),
+                    effective.allowsDashboard(),
+                    s.getPlanExpiresAt(),
+                    s.isProExpired(now),
+                    s.isPlanExpiringSoon(now),
+                    s.daysUntilPlanExpiration(now)
             );
         }
 
         public static StoreResponse publicFrom(Store s) {
             // Public storefront omits raw pixKey unless generated in checkout payload
+            Instant now = Instant.now();
+            Plan effective = s.effectivePlan(now);
             return new StoreResponse(
                     s.getId(),
                     s.getName(),
@@ -147,9 +172,14 @@ public final class RestDtos {
                     null,
                     s.hasPixConfigured(),
                     s.isOpen(),
-                    s.getPlan().name(),
-                    s.getPlan().maxProducts(),
-                    s.getPlan().showsWatermark()
+                    effective.name(),
+                    effective.maxProducts(),
+                    effective.showsWatermark(),
+                    effective.allowsDashboard(),
+                    null,
+                    false,
+                    false,
+                    null
             );
         }
     }
@@ -158,7 +188,7 @@ public final class RestDtos {
         public static AuthResponse from(AuthUseCase.AuthResult result) {
             return new AuthResponse(
                     result.accessToken(),
-                    UserResponse.from(result.user()),
+                    UserResponse.from(result.user(), result.superAdmin()),
                     StoreResponse.from(result.store())
             );
         }
@@ -359,4 +389,100 @@ public final class RestDtos {
             );
         }
     }
+
+    // --- Subscription & Platform Admin ---
+
+    public record SubscriptionInfoResponse(
+            StoreResponse store,
+            long monthlyPriceCents,
+            long annualPriceCents,
+            boolean pixConfigured,
+            String platformWhatsapp
+    ) {
+        public static SubscriptionInfoResponse from(ManageSubscriptionUseCase.SubscriptionInfo info) {
+            return new SubscriptionInfoResponse(
+                    StoreResponse.from(info.store()),
+                    info.billing().monthlyPrice().cents(),
+                    info.billing().annualPrice().cents(),
+                    info.billing().isPixConfigured(),
+                    info.billing().whatsapp()
+            );
+        }
+    }
+
+    public record UpgradePixRequest(@NotNull BillingCycle cycle) {}
+
+    public record UpgradePixResponse(
+            BillingCycle cycle,
+            int days,
+            long amountCents,
+            String pixPayload,
+            String whatsappUrl,
+            String whatsappMessage
+    ) {
+        public static UpgradePixResponse from(ManageSubscriptionUseCase.UpgradePixCharge charge) {
+            return new UpgradePixResponse(
+                    charge.cycle(),
+                    charge.days(),
+                    charge.amountCents(),
+                    charge.pixPayload(),
+                    charge.whatsappUrl(),
+                    charge.whatsappMessage()
+            );
+        }
+    }
+
+    public record PlatformOverviewResponse(
+            long totalStores,
+            long activeProStores,
+            long expiringSoonStores,
+            long freeStores
+    ) {
+        public static PlatformOverviewResponse from(PlatformOverview o) {
+            return new PlatformOverviewResponse(
+                    o.totalStores(),
+                    o.activeProStores(),
+                    o.expiringSoonStores(),
+                    o.freeStores()
+            );
+        }
+    }
+
+    public record PlatformStoreResponse(
+            UUID storeId,
+            String storeName,
+            String slug,
+            String whatsapp,
+            String ownerName,
+            String ownerEmail,
+            String storedPlan,
+            String effectivePlan,
+            Instant planExpiresAt,
+            boolean proExpired,
+            boolean expiringSoon,
+            Integer daysUntilExpiration,
+            long productsCount,
+            Instant createdAt
+    ) {
+        public static PlatformStoreResponse from(PlatformStoreSummary s) {
+            return new PlatformStoreResponse(
+                    s.storeId(),
+                    s.storeName(),
+                    s.slug(),
+                    s.whatsapp(),
+                    s.ownerName(),
+                    s.ownerEmail(),
+                    s.storedPlan().name(),
+                    s.effectivePlan().name(),
+                    s.planExpiresAt(),
+                    s.proExpired(),
+                    s.expiringSoon(),
+                    s.daysUntilExpiration(),
+                    s.productsCount(),
+                    s.createdAt()
+            );
+        }
+    }
+
+    public record ActivateProRequest(@Min(1) @Max(3650) Integer days) {}
 }

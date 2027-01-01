@@ -54,6 +54,7 @@ public final class PersistenceMapper {
                 e.pixKey,
                 e.isOpen,
                 e.plan,
+                e.planExpiresAt,
                 e.createdAt
         );
     }
@@ -71,6 +72,7 @@ public final class PersistenceMapper {
         e.pixKey = s.getPixKey();
         e.isOpen = s.isOpen();
         e.plan = s.getPlan();
+        e.planExpiresAt = s.getPlanExpiresAt();
         e.createdAt = s.getCreatedAt();
     }
 

@@ -3,9 +3,26 @@
     <div class="row items-center justify-between q-mb-md q-col-gutter-sm">
       <div class="col">
         <div class="text-h5 text-weight-bold">Produtos</div>
-        <div class="text-caption text-grey-7">{{ totalElements }} produtos cadastrados</div>
+        <div class="text-caption text-grey-7">
+          <template v-if="auth.isPro">
+            {{ totalElements }} produtos cadastrados • Plano Pro (Ilimitado)
+          </template>
+          <template v-else>
+            {{ totalElements }} de {{ auth.store?.maxProducts ?? 10 }} produtos do Plano Grátis
+          </template>
+        </div>
       </div>
-      <div class="col-auto">
+      <div class="col-auto row q-gutter-sm">
+        <q-btn
+          v-if="!auth.isPro && totalElements >= (auth.store?.maxProducts ?? 10)"
+          unelevated
+          color="amber-9"
+          text-color="white"
+          icon="workspace_premium"
+          label="Liberar ilimitados (Pro)"
+          no-caps
+          to="/admin/subscription"
+        />
         <q-btn unelevated color="primary" icon="add" label="Novo produto" no-caps @click="openDialog()" />
       </div>
     </div>
@@ -141,8 +158,10 @@ import {
   type ProductDto
 } from '@/services/api';
 import { optimizeImageForUpload } from '@/utils/imageOptimize';
+import { useAuthStore } from '@/stores/auth';
 
 const $q = useQuasar();
+const auth = useAuthStore();
 const categories = ref<CategoryDto[]>([]);
 const products = ref<ProductDto[]>([]);
 const loading = ref(false);
@@ -256,7 +275,19 @@ async function save() {
     $q.notify({ type: 'positive', message: 'Produto salvo!' });
     await loadProducts();
   } catch (err) {
-    $q.notify({ type: 'negative', message: extractErrorMessage(err) });
+    const msg = extractErrorMessage(err);
+    if (msg.toLowerCase().includes('plano pro')) {
+      $q.dialog({
+        title: 'Limite do Plano Grátis atingido',
+        message: `${msg} Deseja ir para a página do Plano Pro para liberar produtos ilimitados?`,
+        ok: { label: 'Ver Plano Pro', color: 'primary', unelevated: true, noCaps: true },
+        cancel: { label: 'Agora não', flat: true, noCaps: true }
+      }).onOk(() => {
+        window.location.href = '/admin/subscription';
+      });
+    } else {
+      $q.notify({ type: 'negative', message: msg });
+    }
   } finally {
     saving.value = false;
   }

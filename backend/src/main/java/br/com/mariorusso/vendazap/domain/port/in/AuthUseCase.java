@@ -20,5 +20,5 @@ public interface AuthUseCase {
 
     record LoginCommand(String email, String password) {}
 
-    record AuthResult(String accessToken, User user, Store store) {}
+    record AuthResult(String accessToken, User user, Store store, boolean superAdmin) {}
 }

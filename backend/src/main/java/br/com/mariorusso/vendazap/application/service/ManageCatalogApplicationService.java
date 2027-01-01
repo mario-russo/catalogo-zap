@@ -14,6 +14,7 @@ import br.com.mariorusso.vendazap.domain.port.out.StoreRepository;
 import br.com.mariorusso.vendazap.domain.port.out.TransactionPort;
 import br.com.mariorusso.vendazap.domain.vo.Money;
 
+import java.time.Clock;
 import java.util.List;
 import java.util.UUID;
 
@@ -23,17 +24,20 @@ public final class ManageCatalogApplicationService implements ManageCatalogUseCa
     private final CategoryRepository categoryRepository;
     private final ProductRepository productRepository;
     private final TransactionPort transactionPort;
+    private final Clock clock;
 
     public ManageCatalogApplicationService(
             StoreRepository storeRepository,
             CategoryRepository categoryRepository,
             ProductRepository productRepository,
-            TransactionPort transactionPort
+            TransactionPort transactionPort,
+            Clock clock
     ) {
         this.storeRepository = storeRepository;
         this.categoryRepository = categoryRepository;
         this.productRepository = productRepository;
         this.transactionPort = transactionPort;
+        this.clock = clock;
     }
 
     @Override
@@ -85,7 +89,7 @@ public final class ManageCatalogApplicationService implements ManageCatalogUseCa
         return transactionPort.runInTransaction(() -> {
             Store store = requireStore(storeId);
             long currentCount = productRepository.countByStoreId(storeId);
-            store.assertCanAddProduct(currentCount);
+            store.assertCanAddProduct(currentCount, clock.instant());
 
             validateCategoryOwnership(storeId, command.categoryId());
 

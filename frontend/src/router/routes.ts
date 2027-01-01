@@ -28,7 +28,13 @@ const routes: RouteRecordRaw[] = [
       { path: 'orders', component: () => import('@/pages/admin/OrdersPage.vue') },
       { path: 'products', component: () => import('@/pages/admin/ProductsPage.vue') },
       { path: 'categories', component: () => import('@/pages/admin/CategoriesPage.vue') },
-      { path: 'settings', component: () => import('@/pages/admin/StoreSettingsPage.vue') }
+      { path: 'settings', component: () => import('@/pages/admin/StoreSettingsPage.vue') },
+      { path: 'subscription', component: () => import('@/pages/admin/SubscriptionPage.vue') },
+      {
+        path: 'platform',
+        component: () => import('@/pages/admin/PlatformAdminPage.vue'),
+        meta: { requiresSuperAdmin: true }
+      }
     ]
   },
   {

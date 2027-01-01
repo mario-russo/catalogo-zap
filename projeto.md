@@ -64,14 +64,15 @@ flowchart LR
 
 ## Modelo de Planos
 
-| Recurso | Plano Grátis | Plano Pro (R$ 39/mês) |
+| Recurso | Plano Grátis | Plano Pro (R$ 59,99/mês ou R$ 599,99/ano) |
 | :--- | :---: | :---: |
 | Vitrine online com link próprio | Sim | Sim |
 | Pedidos ilimitados no WhatsApp | Sim | Sim |
 | Pix Copia e Cola no valor exato | Sim | Sim |
-| Limite de produtos cadastrados | Até 15 produtos | Ilimitado |
+| Limite de produtos cadastrados | Até 10 produtos | Ilimitado |
+| Dashboard financeiro | Bloqueado | Completo |
 | Rodapé "Feito com CatálogoZap" | Sim (divulgação orgânica) | Removido |
-| Painel de vendas e histórico | Sim | Sim |
+| Aviso de renovação | — | Alerta 5 dias antes de vencer |
 
 ---
 

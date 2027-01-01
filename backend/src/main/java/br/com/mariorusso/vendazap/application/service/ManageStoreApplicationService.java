@@ -108,7 +108,8 @@ public final class ManageStoreApplicationService implements ManageStoreUseCase {
 
     @Override
     public DashboardMetrics getDashboard(UUID storeId) {
-        getStore(storeId);
+        Store store = getStore(storeId);
+        store.assertCanViewDashboard(clock.instant());
         LocalDate today = LocalDate.now(clock.withZone(BRAZIL_ZONE));
         Instant todayStart = today.atStartOfDay(BRAZIL_ZONE).toInstant();
         Instant monthStart = today.withDayOfMonth(1).atStartOfDay(BRAZIL_ZONE).toInstant();

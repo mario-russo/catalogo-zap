@@ -19,6 +19,9 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Supplier;
@@ -42,32 +45,35 @@ class ManageCatalogApplicationServiceTest {
         }
     };
 
+    private final Clock fixedClock = Clock.fixed(Instant.parse("2027-01-01T12:00:00Z"), ZoneOffset.UTC);
     private ManageCatalogApplicationService service;
 
     @BeforeEach
     void setUp() {
-        service = new ManageCatalogApplicationService(storeRepository, categoryRepository, productRepository, directTx);
+        service = new ManageCatalogApplicationService(
+                storeRepository, categoryRepository, productRepository, directTx, fixedClock
+        );
     }
 
     @Test
-    void freePlanShouldBlock16thProduct() {
+    void freePlanShouldBlock11thProduct() {
         Store store = Store.create(UUID.randomUUID(), "Loja Free", Slug.of("loja-free"), PhoneNumber.of("11988887777"));
         when(storeRepository.findById(store.getId())).thenReturn(Optional.of(store));
-        when(productRepository.countByStoreId(store.getId())).thenReturn(15L);
+        when(productRepository.countByStoreId(store.getId())).thenReturn(10L);
 
         ManageCatalogUseCase.SaveProductCommand cmd = new ManageCatalogUseCase.SaveProductCommand(
-                null, "Produto 16", "Desc", 1500, null, true, 0
+                null, "Produto 11", "Desc", 1500, null, true, 0
         );
 
         assertThatThrownBy(() -> service.createProduct(store.getId(), cmd))
                 .isInstanceOf(BusinessRuleException.class)
-                .hasMessageContaining("Limite de 15 produtos");
+                .hasMessageContaining("Limite de 10 produtos");
     }
 
     @Test
     void proPlanShouldAllowUnlimitedProducts() {
         Store store = Store.create(UUID.randomUUID(), "Loja Pro", Slug.of("loja-pro"), PhoneNumber.of("11988887777"));
-        store.upgradeToPro();
+        store.activateProForDays(30, fixedClock.instant());
         when(storeRepository.findById(store.getId())).thenReturn(Optional.of(store));
         when(productRepository.countByStoreId(store.getId())).thenReturn(50L);
         when(productRepository.save(any(Product.class))).thenAnswer(inv -> inv.getArgument(0));
@@ -78,6 +84,22 @@ class ManageCatalogApplicationServiceTest {
 
         assertThat(saved.getName()).isEqualTo("Produto 51");
         assertThat(saved.getPrice().cents()).isEqualTo(2500);
+    }
+
+    @Test
+    void expiredProPlanShouldBlockAddingProductsAboveFreeLimit() {
+        Store store = Store.create(UUID.randomUUID(), "Loja Expirada", Slug.of("loja-expirada"), PhoneNumber.of("11988887777"));
+        store.activateProForDays(30, Instant.parse("2026-11-01T12:00:00Z"));
+        when(storeRepository.findById(store.getId())).thenReturn(Optional.of(store));
+        when(productRepository.countByStoreId(store.getId())).thenReturn(12L);
+
+        ManageCatalogUseCase.SaveProductCommand cmd = new ManageCatalogUseCase.SaveProductCommand(
+                null, "Produto 13", "Desc", 1500, null, true, 0
+        );
+
+        assertThatThrownBy(() -> service.createProduct(store.getId(), cmd))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessageContaining("Limite de 10 produtos");
     }
 
     @Test

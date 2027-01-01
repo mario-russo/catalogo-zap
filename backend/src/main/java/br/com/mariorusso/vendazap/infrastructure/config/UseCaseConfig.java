@@ -4,25 +4,36 @@ import br.com.mariorusso.vendazap.application.service.AuthApplicationService;
 import br.com.mariorusso.vendazap.application.service.ManageCatalogApplicationService;
 import br.com.mariorusso.vendazap.application.service.ManageOrdersApplicationService;
 import br.com.mariorusso.vendazap.application.service.ManageStoreApplicationService;
+import br.com.mariorusso.vendazap.application.service.ManageSubscriptionApplicationService;
+import br.com.mariorusso.vendazap.application.service.PlatformAdminApplicationService;
 import br.com.mariorusso.vendazap.application.service.StorefrontApplicationService;
+import br.com.mariorusso.vendazap.domain.model.PlatformBillingSettings;
 import br.com.mariorusso.vendazap.domain.port.in.AuthUseCase;
 import br.com.mariorusso.vendazap.domain.port.in.ManageCatalogUseCase;
 import br.com.mariorusso.vendazap.domain.port.in.ManageOrdersUseCase;
 import br.com.mariorusso.vendazap.domain.port.in.ManageStoreUseCase;
+import br.com.mariorusso.vendazap.domain.port.in.ManageSubscriptionUseCase;
+import br.com.mariorusso.vendazap.domain.port.in.PlatformAdminUseCase;
 import br.com.mariorusso.vendazap.domain.port.in.StorefrontUseCase;
 import br.com.mariorusso.vendazap.domain.port.out.CategoryRepository;
 import br.com.mariorusso.vendazap.domain.port.out.FileStoragePort;
 import br.com.mariorusso.vendazap.domain.port.out.OrderRepository;
 import br.com.mariorusso.vendazap.domain.port.out.PasswordHasher;
+import br.com.mariorusso.vendazap.domain.port.out.PlatformAdminPolicy;
 import br.com.mariorusso.vendazap.domain.port.out.ProductRepository;
 import br.com.mariorusso.vendazap.domain.port.out.StoreRepository;
 import br.com.mariorusso.vendazap.domain.port.out.TokenGenerator;
 import br.com.mariorusso.vendazap.domain.port.out.TransactionPort;
 import br.com.mariorusso.vendazap.domain.port.out.UserRepository;
+import br.com.mariorusso.vendazap.domain.vo.BillingCycle;
+import br.com.mariorusso.vendazap.domain.vo.PhoneNumber;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.inject.Produces;
+import jakarta.inject.Singleton;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 import java.time.Clock;
+import java.util.Optional;
 
 @ApplicationScoped
 public class UseCaseConfig {
@@ -34,15 +45,40 @@ public class UseCaseConfig {
     }
 
     @Produces
+    @Singleton
+    public PlatformBillingSettings platformBillingSettings(
+            @ConfigProperty(name = "vendazap.platform.pix-key") Optional<String> pixKey,
+            @ConfigProperty(name = "vendazap.platform.pix-name", defaultValue = "CATALOGOZAP") String pixName,
+            @ConfigProperty(name = "vendazap.platform.whatsapp") Optional<String> whatsapp
+    ) {
+        String normalizedPixKey = pixKey.map(String::trim).filter(s -> !s.isEmpty()).orElse(null);
+        String normalizedWhatsapp = whatsapp
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
+                .map(raw -> PhoneNumber.of(raw).digits())
+                .orElse(null);
+        return new PlatformBillingSettings(
+                normalizedPixKey,
+                pixName == null || pixName.isBlank() ? "CATALOGOZAP" : pixName.trim(),
+                normalizedWhatsapp,
+                BillingCycle.MONTHLY.price(),
+                BillingCycle.ANNUAL.price()
+        );
+    }
+
+    @Produces
     @ApplicationScoped
     public AuthUseCase authUseCase(
             UserRepository userRepository,
             StoreRepository storeRepository,
             PasswordHasher passwordHasher,
             TokenGenerator tokenGenerator,
+            PlatformAdminPolicy platformAdminPolicy,
             TransactionPort transactionPort
     ) {
-        return new AuthApplicationService(userRepository, storeRepository, passwordHasher, tokenGenerator, transactionPort);
+        return new AuthApplicationService(
+                userRepository, storeRepository, passwordHasher, tokenGenerator, platformAdminPolicy, transactionPort
+        );
     }
 
     @Produces
@@ -63,9 +99,10 @@ public class UseCaseConfig {
             StoreRepository storeRepository,
             CategoryRepository categoryRepository,
             ProductRepository productRepository,
-            TransactionPort transactionPort
+            TransactionPort transactionPort,
+            Clock clock
     ) {
-        return new ManageCatalogApplicationService(storeRepository, categoryRepository, productRepository, transactionPort);
+        return new ManageCatalogApplicationService(storeRepository, categoryRepository, productRepository, transactionPort, clock);
     }
 
     @Produces
@@ -87,5 +124,24 @@ public class UseCaseConfig {
             TransactionPort transactionPort
     ) {
         return new StorefrontApplicationService(storeRepository, categoryRepository, productRepository, orderRepository, transactionPort);
+    }
+
+    @Produces
+    @ApplicationScoped
+    public ManageSubscriptionUseCase manageSubscriptionUseCase(
+            StoreRepository storeRepository,
+            PlatformBillingSettings platformBillingSettings
+    ) {
+        return new ManageSubscriptionApplicationService(storeRepository, platformBillingSettings);
+    }
+
+    @Produces
+    @ApplicationScoped
+    public PlatformAdminUseCase platformAdminUseCase(
+            StoreRepository storeRepository,
+            TransactionPort transactionPort,
+            Clock clock
+    ) {
+        return new PlatformAdminApplicationService(storeRepository, transactionPort, clock);
     }
 }

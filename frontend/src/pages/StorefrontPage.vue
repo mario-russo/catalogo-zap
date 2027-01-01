@@ -482,6 +482,7 @@
                 icon="send"
                 label="Enviar pedido no WhatsApp"
                 :loading="submittingOrder"
+                :disable="submittingOrder"
                 @click="submitOrder"
               />
             </q-card-section>
@@ -548,6 +549,7 @@ import {
   api,
   extractErrorMessage,
   formatBrl,
+  isNetworkOrTimeoutError,
   type CategoryDto,
   type DeliveryType,
   type PaymentMethod,
@@ -685,6 +687,7 @@ function parseChangeCents(): number | null {
 }
 
 async function submitOrder() {
+  if (submittingOrder.value) return;
   if (!checkout.customerName.trim()) {
     $q.notify({ type: 'warning', message: 'Informe seu nome.' });
     return;
@@ -696,26 +699,37 @@ async function submitOrder() {
 
   submittingOrder.value = true;
   try {
-    const { data } = await api.post<PlacedOrderResponse>(`/public/stores/${slug.value}/orders`, {
-      customerName: checkout.customerName,
-      customerPhone: checkout.customerPhone || null,
-      deliveryType: checkout.deliveryType,
-      address: checkout.deliveryType === 'DELIVERY' ? checkout.address : null,
-      paymentMethod: checkout.paymentMethod,
-      changeForCents: parseChangeCents(),
-      notes: checkout.notes || null,
-      items: cart.items.map((i) => ({
-        productId: i.productId,
-        quantity: i.quantity,
-        notes: i.notes || null
-      }))
-    });
+    const idempotencyKey = cart.getOrCreateCheckoutKey();
+    const { data } = await api.post<PlacedOrderResponse>(
+      `/public/stores/${slug.value}/orders`,
+      {
+        customerName: checkout.customerName,
+        customerPhone: checkout.customerPhone || null,
+        deliveryType: checkout.deliveryType,
+        address: checkout.deliveryType === 'DELIVERY' ? checkout.address : null,
+        paymentMethod: checkout.paymentMethod,
+        changeForCents: parseChangeCents(),
+        notes: checkout.notes || null,
+        items: cart.items.map((i) => ({
+          productId: i.productId,
+          quantity: i.quantity,
+          notes: i.notes || null
+        }))
+      },
+      {
+        timeout: 25000,
+        headers: { 'Idempotency-Key': idempotencyKey }
+      }
+    );
     placedOrder.value = data;
     cart.clear();
     checkoutOpen.value = false;
     confirmationOpen.value = true;
   } catch (err) {
-    $q.notify({ type: 'negative', message: extractErrorMessage(err, 'Erro ao enviar pedido.') });
+    const message = isNetworkOrTimeoutError(err)
+      ? 'Conexão instável. Toque novamente para confirmar sem duplicar seu pedido.'
+      : extractErrorMessage(err, 'Erro ao enviar pedido.');
+    $q.notify({ type: 'negative', message });
   } finally {
     submittingOrder.value = false;
   }

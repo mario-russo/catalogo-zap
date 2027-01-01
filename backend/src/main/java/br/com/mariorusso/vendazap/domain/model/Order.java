@@ -4,6 +4,7 @@ import br.com.mariorusso.vendazap.domain.exception.BusinessRuleException;
 import br.com.mariorusso.vendazap.domain.exception.ForbiddenOperationException;
 import br.com.mariorusso.vendazap.domain.exception.InvalidDomainValueException;
 import br.com.mariorusso.vendazap.domain.vo.DeliveryType;
+import br.com.mariorusso.vendazap.domain.vo.IdempotencyKey;
 import br.com.mariorusso.vendazap.domain.vo.Money;
 import br.com.mariorusso.vendazap.domain.vo.OrderStatus;
 import br.com.mariorusso.vendazap.domain.vo.PaymentMethod;
@@ -18,6 +19,7 @@ public final class Order {
     private final UUID id;
     private final UUID storeId;
     private final long code;
+    private final IdempotencyKey idempotencyKey;
     private final String customerName;
     private final PhoneNumber customerPhone;
     private final DeliveryType deliveryType;
@@ -36,6 +38,7 @@ public final class Order {
             UUID id,
             UUID storeId,
             long code,
+            IdempotencyKey idempotencyKey,
             String customerName,
             PhoneNumber customerPhone,
             DeliveryType deliveryType,
@@ -53,6 +56,7 @@ public final class Order {
         this.id = id;
         this.storeId = storeId;
         this.code = code;
+        this.idempotencyKey = idempotencyKey;
         this.customerName = customerName;
         this.customerPhone = customerPhone;
         this.deliveryType = deliveryType;
@@ -71,6 +75,22 @@ public final class Order {
     public static Order place(
             Store store,
             long code,
+            String customerName,
+            PhoneNumber customerPhone,
+            DeliveryType deliveryType,
+            String address,
+            PaymentMethod paymentMethod,
+            Money changeFor,
+            String notes,
+            List<OrderItem> items
+    ) {
+        return place(store, code, null, customerName, customerPhone, deliveryType, address, paymentMethod, changeFor, notes, items);
+    }
+
+    public static Order place(
+            Store store,
+            long code,
+            IdempotencyKey idempotencyKey,
             String customerName,
             PhoneNumber customerPhone,
             DeliveryType deliveryType,
@@ -128,6 +148,7 @@ public final class Order {
                 UUID.randomUUID(),
                 store.getId(),
                 code,
+                idempotencyKey,
                 customerName.trim(),
                 customerPhone,
                 deliveryType,
@@ -148,6 +169,7 @@ public final class Order {
             UUID id,
             UUID storeId,
             long code,
+            IdempotencyKey idempotencyKey,
             String customerName,
             PhoneNumber customerPhone,
             DeliveryType deliveryType,
@@ -163,7 +185,7 @@ public final class Order {
             Instant createdAt
     ) {
         return new Order(
-                id, storeId, code, customerName, customerPhone, deliveryType, address,
+                id, storeId, code, idempotencyKey, customerName, customerPhone, deliveryType, address,
                 paymentMethod, changeFor, notes, items, subtotal, deliveryFee, total, status, createdAt
         );
     }
@@ -187,6 +209,7 @@ public final class Order {
     public UUID getId() { return id; }
     public UUID getStoreId() { return storeId; }
     public long getCode() { return code; }
+    public IdempotencyKey getIdempotencyKey() { return idempotencyKey; }
     public String getCustomerName() { return customerName; }
     public PhoneNumber getCustomerPhone() { return customerPhone; }
     public DeliveryType getDeliveryType() { return deliveryType; }

@@ -8,6 +8,7 @@ import jakarta.inject.Inject;
 import jakarta.validation.Valid;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
+import jakarta.ws.rs.HeaderParam;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
@@ -55,6 +56,7 @@ public class PublicStorefrontResource {
     @Produces(MediaType.APPLICATION_JSON)
     public RestResponse<RestDtos.PlacedOrderResponse> placeOrder(
             @PathParam("slug") String slug,
+            @HeaderParam("Idempotency-Key") String idempotencyKey,
             @Valid RestDtos.PlaceOrderRequest request
     ) {
         StorefrontUseCase.PlacedOrderResult result = storefrontUseCase.placeOrder(
@@ -69,7 +71,8 @@ public class PublicStorefrontResource {
                         request.notes(),
                         request.items().stream()
                                 .map(i -> new StorefrontUseCase.PlaceOrderItemCommand(i.productId(), i.quantity(), i.notes()))
-                                .toList()
+                                .toList(),
+                        idempotencyKey
                 )
         );
         return RestResponse.status(RestResponse.Status.CREATED, RestDtos.PlacedOrderResponse.from(result));

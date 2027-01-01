@@ -11,17 +11,32 @@ export interface CartItem {
   notes: string;
 }
 
+function generateCheckoutKey(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  const rand = () => Math.random().toString(36).slice(2, 12);
+  return `ord-${Date.now().toString(36)}-${rand()}-${rand()}`;
+}
+
 export const useCartStore = defineStore('cart', () => {
   const activeSlug = ref<string>('');
   const items = ref<CartItem[]>([]);
+  const checkoutKey = ref<string | null>(null);
+
+  function checkoutKeyStorageName(slug: string): string {
+    return `vendazap_cart_key_${slug}`;
+  }
 
   function loadForStore(slug: string) {
     activeSlug.value = slug;
     try {
       const saved = localStorage.getItem(`vendazap_cart_${slug}`);
       items.value = saved ? JSON.parse(saved) : [];
+      checkoutKey.value = localStorage.getItem(checkoutKeyStorageName(slug));
     } catch {
       items.value = [];
+      checkoutKey.value = null;
     }
   }
 
@@ -29,6 +44,23 @@ export const useCartStore = defineStore('cart', () => {
     if (activeSlug.value) {
       localStorage.setItem(`vendazap_cart_${activeSlug.value}`, JSON.stringify(items.value));
     }
+  }
+
+  function resetCheckoutKey() {
+    checkoutKey.value = null;
+    if (activeSlug.value) {
+      localStorage.removeItem(checkoutKeyStorageName(activeSlug.value));
+    }
+  }
+
+  function getOrCreateCheckoutKey(): string {
+    if (!checkoutKey.value) {
+      checkoutKey.value = generateCheckoutKey();
+      if (activeSlug.value) {
+        localStorage.setItem(checkoutKeyStorageName(activeSlug.value), checkoutKey.value);
+      }
+    }
+    return checkoutKey.value;
   }
 
   function addItem(product: ProductDto, quantity = 1, notes = '') {
@@ -48,6 +80,7 @@ export const useCartStore = defineStore('cart', () => {
         notes: cleanNotes
       });
     }
+    resetCheckoutKey();
     persist();
   }
 
@@ -60,6 +93,7 @@ export const useCartStore = defineStore('cart', () => {
     } else {
       item.quantity = Math.min(99, next);
     }
+    resetCheckoutKey();
     persist();
   }
 
@@ -78,6 +112,7 @@ export const useCartStore = defineStore('cart', () => {
 
   function clear() {
     items.value = [];
+    resetCheckoutKey();
     persist();
   }
 
@@ -91,6 +126,7 @@ export const useCartStore = defineStore('cart', () => {
     totalItems,
     subtotalCents,
     loadForStore,
+    getOrCreateCheckoutKey,
     addItem,
     updateQuantity,
     getProductQuantity,

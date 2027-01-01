@@ -33,6 +33,9 @@ public class OrderEntity {
     @Column(name = "code", nullable = false, updatable = false)
     public long code;
 
+    @Column(name = "idempotency_key", length = 64, updatable = false)
+    public String idempotencyKey;
+
     @Column(name = "customer_name", nullable = false, length = 120)
     public String customerName;
 

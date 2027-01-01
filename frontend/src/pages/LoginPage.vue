@@ -5,7 +5,7 @@
         <q-card flat class="vz-card bg-white q-pa-lg" style="width: 100%; max-width: 420px">
           <div class="text-center q-mb-lg">
             <q-icon name="storefront" color="primary" size="42px" />
-            <div class="text-h5 text-weight-bold q-mt-sm">Entrar no VendaZap</div>
+            <div class="text-h5 text-weight-bold q-mt-sm">Entrar no CatálogoZap</div>
             <div class="text-caption text-grey-7">Acesse o painel da sua loja</div>
           </div>
 

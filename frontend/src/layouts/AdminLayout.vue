@@ -4,7 +4,7 @@
       <q-toolbar>
         <q-btn flat dense round icon="menu" @click="drawer = !drawer" />
         <q-toolbar-title class="text-weight-bold text-subtitle1">
-          {{ auth.store?.name || 'VendaZap' }}
+          {{ auth.store?.name || 'CatálogoZap' }}
           <q-badge
             v-if="auth.store"
             :color="auth.store.open ? 'positive' : 'negative'"
@@ -44,7 +44,7 @@
       <div class="q-pa-md row items-center">
         <q-icon name="storefront" color="primary" size="28px" class="q-mr-sm" />
         <div>
-          <div class="text-weight-bold text-subtitle1">VendaZap</div>
+          <div class="text-weight-bold text-subtitle1">CatálogoZap</div>
           <div class="text-caption text-grey-6">Plano {{ auth.store?.plan || 'FREE' }}</div>
         </div>
       </div>

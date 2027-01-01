@@ -60,7 +60,7 @@
           <q-icon name="store_mall_directory" size="56px" color="grey-5" />
           <div class="text-h6 text-weight-bold q-mt-md">Loja não encontrada</div>
           <div class="text-body2 text-grey-7 q-mt-xs">Verifique o link informado ou volte para a página inicial.</div>
-          <q-btn unelevated rounded color="primary" label="Ir para o VendaZap" no-caps to="/" class="q-mt-md" />
+          <q-btn unelevated rounded color="primary" label="Ir para o CatálogoZap" no-caps to="/" class="q-mt-md" />
         </q-card>
 
         <template v-else-if="store">
@@ -262,7 +262,7 @@
           <!-- Free Plan Organic Watermark -->
           <div v-if="store.showsWatermark" class="text-center q-mt-xl text-caption" style="color: #78716c">
             Catálogo feito com
-            <router-link to="/" class="text-primary text-weight-bold">VendaZap</router-link>
+            <router-link to="/" class="text-primary text-weight-bold">CatálogoZap</router-link>
             — Crie o da sua loja grátis
           </div>
         </template>

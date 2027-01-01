@@ -1,4 +1,4 @@
-# VendaZap — Micro-SaaS de Catálogo Digital + Pedido no WhatsApp
+# CatálogoZap (`catalogozap.app.br`) — Micro-SaaS de Catálogo Digital + Pedido no WhatsApp
 
 MVP completo de catálogo digital multi-tenant com checkout direto para WhatsApp (`wa.me`) e geração automática de **Pix Copia e Cola (EMVCo BR Code)**.
 
@@ -136,7 +136,7 @@ Cadastre estes **Secrets** em *GitHub → Settings → Secrets and variables →
 ### 2. Preparação única da VPS (1ª vez)
 ```bash
 sudo mkdir -p /opt/vendazap && sudo chown "$USER":"$USER" /opt/vendazap
-git clone https://github.com/mario-russo/<seu-repo>.git /opt/vendazap
+git clone https://github.com/mario-russo/catalogo-zap.git /opt/vendazap
 cd /opt/vendazap
 
 # 1. Gerar chaves RSA JWT exclusivas de producao (fora do Git)
@@ -152,7 +152,7 @@ docker compose -f docker-compose.prod.yml up -d
 ```
 
 No painel **Cloudflare Zero Trust → Networks → Tunnels → Public Hostname**:
-- Aponte seu domínio (ex.: `vendazap.com.br`) para o serviço **`http://nginx:80`**.
+- Aponte o domínio `catalogozap.app.br` (e opcionalmente `www.catalogozap.app.br`) para o serviço **`http://nginx:80`**.
 - No firewall da VPS (`ufw`), deixe **apenas a porta SSH** aberta — nem `80`, nem `443`, nem `8080`, nem `5432` precisam ficar expostas na internet!
 
 ### 3. Agendar Backup Diário na VPS (`crontab -e`)

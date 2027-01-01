@@ -1,8 +1,8 @@
 {
   "name": "vendazap-frontend",
   "version": "1.0.0",
-  "description": "VendaZap — Catálogo digital com pedido direto no WhatsApp",
-  "productName": "VendaZap",
+  "description": "CatálogoZap — Catálogo digital com pedido direto no WhatsApp",
+  "productName": "CatálogoZap",
   "private": true,
   "type": "module",
   "imports": {

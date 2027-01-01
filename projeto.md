@@ -1,8 +1,8 @@
-# VendaZap — Visão Funcional do Projeto
+# CatálogoZap — Visão Funcional do Projeto
 
-## O que é o VendaZap?
+## O que é o CatálogoZap?
 
-O **VendaZap** é um catálogo digital online feito para pequenos negócios e autônomos que vendem pelo WhatsApp.
+O **CatálogoZap** (`catalogozap.app.br`) é um catálogo digital online feito para pequenos negócios e autônomos que vendem pelo WhatsApp.
 
 Em vez de o lojista ficar enviando dezenas de fotos soltas, respondendo preço um por um e somando pedidos na calculadora, ele compartilha **um único link da sua loja**. O cliente escolhe os produtos com calma, monta a sacola e envia o pedido já organizado, calculado e pronto no WhatsApp do vendedor — **sem comissão por venda** e sem o cliente precisar baixar aplicativo nem criar senha.
 
@@ -32,7 +32,7 @@ flowchart LR
 
 ### Passo a passo de uma compra
 
-1. **Acesso instantâneo:** o cliente clica no link da loja (ex.: `/loja/doceria-demo`) e já vê o nome, a logo, se a loja está **Aberta** ou **Fechada**, o valor da entrega e se aceita Pix.
+1. **Acesso instantâneo:** o cliente clica no link da loja (ex.: `catalogozap.app.br/loja/doceria-demo`) e já vê o nome, a logo, se a loja está **Aberta** ou **Fechada**, o valor da entrega e se aceita Pix.
 2. **Descoberta rápida:** pode filtrar pelos botões de categoria (ex.: *Bolos de Pote*, *Brownies*, *Bebidas*) ou digitar na busca para achar um item na hora.
 3. **Escolha fácil:**
    - Pode clicar em **+ Adicionar** direto no card do produto e ajustar a quantidade ali mesmo (`- 1 +`).
@@ -70,7 +70,7 @@ flowchart LR
 | Pedidos ilimitados no WhatsApp | Sim | Sim |
 | Pix Copia e Cola no valor exato | Sim | Sim |
 | Limite de produtos cadastrados | Até 15 produtos | Ilimitado |
-| Rodapé "Feito com VendaZap" | Sim (divulgação orgânica) | Removido |
+| Rodapé "Feito com CatálogoZap" | Sim (divulgação orgânica) | Removido |
 | Painel de vendas e histórico | Sim | Sim |
 
 ---

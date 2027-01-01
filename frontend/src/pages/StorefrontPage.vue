@@ -60,7 +60,7 @@
           <q-icon name="store_mall_directory" size="56px" color="grey-5" />
           <div class="text-h6 text-weight-bold q-mt-md">Loja não encontrada</div>
           <div class="text-body2 text-grey-7 q-mt-xs">Verifique o link informado ou volte para a página inicial.</div>
-          <q-btn unelevated rounded color="primary" label="Ir para o VendaZap" no-caps to="/" class="q-mt-md" />
+          <q-btn unelevated rounded color="primary" label="Ir para o CatálogoZap" no-caps to="/" class="q-mt-md" />
         </q-card>
 
         <template v-else-if="store">
@@ -262,7 +262,7 @@
           <!-- Free Plan Organic Watermark -->
           <div v-if="store.showsWatermark" class="text-center q-mt-xl text-caption" style="color: #78716c">
             Catálogo feito com
-            <router-link to="/" class="text-primary text-weight-bold">VendaZap</router-link>
+            <router-link to="/" class="text-primary text-weight-bold">CatálogoZap</router-link>
             — Crie o da sua loja grátis
           </div>
         </template>
@@ -482,6 +482,7 @@
                 icon="send"
                 label="Enviar pedido no WhatsApp"
                 :loading="submittingOrder"
+                :disable="submittingOrder"
                 @click="submitOrder"
               />
             </q-card-section>
@@ -548,6 +549,7 @@ import {
   api,
   extractErrorMessage,
   formatBrl,
+  isNetworkOrTimeoutError,
   type CategoryDto,
   type DeliveryType,
   type PaymentMethod,
@@ -685,6 +687,7 @@ function parseChangeCents(): number | null {
 }
 
 async function submitOrder() {
+  if (submittingOrder.value) return;
   if (!checkout.customerName.trim()) {
     $q.notify({ type: 'warning', message: 'Informe seu nome.' });
     return;
@@ -696,26 +699,37 @@ async function submitOrder() {
 
   submittingOrder.value = true;
   try {
-    const { data } = await api.post<PlacedOrderResponse>(`/public/stores/${slug.value}/orders`, {
-      customerName: checkout.customerName,
-      customerPhone: checkout.customerPhone || null,
-      deliveryType: checkout.deliveryType,
-      address: checkout.deliveryType === 'DELIVERY' ? checkout.address : null,
-      paymentMethod: checkout.paymentMethod,
-      changeForCents: parseChangeCents(),
-      notes: checkout.notes || null,
-      items: cart.items.map((i) => ({
-        productId: i.productId,
-        quantity: i.quantity,
-        notes: i.notes || null
-      }))
-    });
+    const idempotencyKey = cart.getOrCreateCheckoutKey();
+    const { data } = await api.post<PlacedOrderResponse>(
+      `/public/stores/${slug.value}/orders`,
+      {
+        customerName: checkout.customerName,
+        customerPhone: checkout.customerPhone || null,
+        deliveryType: checkout.deliveryType,
+        address: checkout.deliveryType === 'DELIVERY' ? checkout.address : null,
+        paymentMethod: checkout.paymentMethod,
+        changeForCents: parseChangeCents(),
+        notes: checkout.notes || null,
+        items: cart.items.map((i) => ({
+          productId: i.productId,
+          quantity: i.quantity,
+          notes: i.notes || null
+        }))
+      },
+      {
+        timeout: 25000,
+        headers: { 'Idempotency-Key': idempotencyKey }
+      }
+    );
     placedOrder.value = data;
     cart.clear();
     checkoutOpen.value = false;
     confirmationOpen.value = true;
   } catch (err) {
-    $q.notify({ type: 'negative', message: extractErrorMessage(err, 'Erro ao enviar pedido.') });
+    const message = isNetworkOrTimeoutError(err)
+      ? 'Conexão instável. Toque novamente para confirmar sem duplicar seu pedido.'
+      : extractErrorMessage(err, 'Erro ao enviar pedido.');
+    $q.notify({ type: 'negative', message });
   } finally {
     submittingOrder.value = false;
   }

@@ -8,6 +8,7 @@ import br.com.mariorusso.vendazap.domain.model.Store;
 import br.com.mariorusso.vendazap.domain.model.User;
 import br.com.mariorusso.vendazap.domain.vo.Email;
 import br.com.mariorusso.vendazap.domain.vo.HexColor;
+import br.com.mariorusso.vendazap.domain.vo.IdempotencyKey;
 import br.com.mariorusso.vendazap.domain.vo.Money;
 import br.com.mariorusso.vendazap.domain.vo.PhoneNumber;
 import br.com.mariorusso.vendazap.domain.vo.Slug;
@@ -129,6 +130,7 @@ public final class PersistenceMapper {
                 e.id,
                 e.storeId,
                 e.code,
+                IdempotencyKey.ofNullable(e.idempotencyKey),
                 e.customerName,
                 e.customerPhone == null ? null : PhoneNumber.of(e.customerPhone),
                 e.deliveryType,
@@ -150,6 +152,7 @@ public final class PersistenceMapper {
         e.id = o.getId();
         e.storeId = o.getStoreId();
         e.code = o.getCode();
+        e.idempotencyKey = o.getIdempotencyKey() == null ? null : o.getIdempotencyKey().value();
         e.customerName = o.getCustomerName();
         e.customerPhone = o.getCustomerPhone() == null ? null : o.getCustomerPhone().digits();
         e.deliveryType = o.getDeliveryType();

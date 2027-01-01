@@ -18,7 +18,7 @@
             <q-input v-model="form.name" label="Nome da loja *" outlined dense />
           </div>
           <div class="col-12 col-sm-6">
-            <q-input v-model="form.slug" label="Slug / Endereço *" prefix="/loja/" outlined dense />
+            <q-input v-model="form.slug" label="Slug / Endereço *" prefix="catalogozap.app.br/loja/" outlined dense />
           </div>
           <div class="col-12 col-sm-6">
             <q-input v-model="form.whatsapp" label="WhatsApp (com DDD) *" outlined dense />

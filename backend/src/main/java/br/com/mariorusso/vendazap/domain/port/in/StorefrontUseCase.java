@@ -36,7 +36,8 @@ public interface StorefrontUseCase {
             PaymentMethod paymentMethod,
             Long changeForCents,
             String notes,
-            List<PlaceOrderItemCommand> items
+            List<PlaceOrderItemCommand> items,
+            String idempotencyKey
     ) {}
 
     record PlacedOrderResult(

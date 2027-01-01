@@ -140,22 +140,26 @@ class VendaZapIntegrationTest {
                 .body(containsString("og:title"))
                 .body(containsString("Doceria Alpha"));
 
-        // 9. Public checkout places order -> computes total, WhatsApp URL & Pix Copia e Cola
-        String orderId = given()
-                .contentType(ContentType.JSON)
-                .body(Map.of(
-                        "customerName", "Carlos Cliente",
-                        "customerPhone", "11966665555",
-                        "deliveryType", "DELIVERY",
-                        "address", "Rua das Palmeiras, 42",
-                        "paymentMethod", "PIX",
-                        "notes", "Sem talheres",
-                        "items", List.of(Map.of(
-                                "productId", product1Id,
-                                "quantity", 2,
-                                "notes", "Extra leite condensado"
-                        ))
+        // 9. Public checkout places order -> computes total, WhatsApp URL & Pix Copia e Cola (with Idempotency-Key)
+        String idempotencyKey = UUID.randomUUID().toString();
+        Map<String, Object> orderPayload = Map.of(
+                "customerName", "Carlos Cliente",
+                "customerPhone", "11966665555",
+                "deliveryType", "DELIVERY",
+                "address", "Rua das Palmeiras, 42",
+                "paymentMethod", "PIX",
+                "notes", "Sem talheres",
+                "items", List.of(Map.of(
+                        "productId", product1Id,
+                        "quantity", 2,
+                        "notes", "Extra leite condensado"
                 ))
+        );
+
+        var firstOrderResponse = given()
+                .contentType(ContentType.JSON)
+                .header("Idempotency-Key", idempotencyKey)
+                .body(orderPayload)
                 .when().post("/api/public/stores/" + slugA + "/orders")
                 .then()
                 .statusCode(201)
@@ -165,7 +169,32 @@ class VendaZapIntegrationTest {
                 .body("order.status", equalTo("NEW"))
                 .body("whatsappUrl", startsWith("https://wa.me/5511988887777?text="))
                 .body("pixPayload", containsString("pix@alpha.com.br"))
-                .extract().path("order.id");
+                .extract();
+
+        String orderId = firstOrderResponse.path("order.id");
+        int orderCode = firstOrderResponse.path("order.code");
+        String pixPayload = firstOrderResponse.path("pixPayload");
+
+        // 9b. Retrying the exact same request with the same Idempotency-Key returns the SAME order without duplicating
+        given()
+                .contentType(ContentType.JSON)
+                .header("Idempotency-Key", idempotencyKey)
+                .body(orderPayload)
+                .when().post("/api/public/stores/" + slugA + "/orders")
+                .then()
+                .statusCode(201)
+                .body("order.id", equalTo(orderId))
+                .body("order.code", equalTo(orderCode))
+                .body("pixPayload", equalTo(pixPayload));
+
+        // 9c. Invalid Idempotency-Key header is rejected with 400
+        given()
+                .contentType(ContentType.JSON)
+                .header("Idempotency-Key", "abc")
+                .body(orderPayload)
+                .when().post("/api/public/stores/" + slugA + "/orders")
+                .then()
+                .statusCode(400);
 
         // 10. Merchant A lists orders, checks dashboard, transitions status & blocks invalid transition
         given()

@@ -17,6 +17,7 @@ import br.com.mariorusso.vendazap.domain.port.out.OrderRepository;
 import br.com.mariorusso.vendazap.domain.port.out.ProductRepository;
 import br.com.mariorusso.vendazap.domain.port.out.StoreRepository;
 import br.com.mariorusso.vendazap.domain.port.out.TransactionPort;
+import br.com.mariorusso.vendazap.domain.vo.IdempotencyKey;
 import br.com.mariorusso.vendazap.domain.vo.Money;
 import br.com.mariorusso.vendazap.domain.vo.PaymentMethod;
 import br.com.mariorusso.vendazap.domain.vo.PhoneNumber;
@@ -84,10 +85,20 @@ public final class StorefrontApplicationService implements StorefrontUseCase {
         }
 
         Slug slug = Slug.of(rawSlug);
+        IdempotencyKey idempotencyKey = IdempotencyKey.ofNullable(command.idempotencyKey());
 
         return transactionPort.runInTransaction(() -> {
             Store store = storeRepository.findBySlug(slug)
                     .orElseThrow(() -> new ResourceNotFoundException("Loja não encontrada."));
+
+            if (idempotencyKey != null) {
+                orderRepository.lockIdempotencyKey(store.getId(), idempotencyKey);
+                var existingOrder = orderRepository.findByStoreIdAndIdempotencyKey(store.getId(), idempotencyKey);
+                if (existingOrder.isPresent()) {
+                    return buildPlacedOrderResult(store, existingOrder.get());
+                }
+            }
+
             store.assertOpenForOrders();
 
             Set<UUID> requestedIds = command.items().stream()
@@ -117,6 +128,7 @@ public final class StorefrontApplicationService implements StorefrontUseCase {
             Order order = Order.place(
                     store,
                     nextCode,
+                    idempotencyKey,
                     command.customerName(),
                     customerPhone,
                     command.deliveryType(),
@@ -128,17 +140,20 @@ public final class StorefrontApplicationService implements StorefrontUseCase {
             );
 
             Order savedOrder = orderRepository.save(order);
-            String whatsappMessage = WhatsAppMessageFormatter.formatMessage(store, savedOrder);
-            String whatsappUrl = WhatsAppMessageFormatter.buildWhatsAppUrl(store, savedOrder);
-            String pixPayload = (savedOrder.getPaymentMethod() == PaymentMethod.PIX && store.hasPixConfigured())
-                    ? PixPayloadGenerator.generate(
-                            store.getPixKey(),
-                            store.getName(),
-                            savedOrder.getTotal(),
-                            "PED" + savedOrder.getCode())
-                    : null;
-
-            return new PlacedOrderResult(savedOrder, whatsappUrl, whatsappMessage, pixPayload);
+            return buildPlacedOrderResult(store, savedOrder);
         });
+    }
+
+    private static PlacedOrderResult buildPlacedOrderResult(Store store, Order order) {
+        String whatsappMessage = WhatsAppMessageFormatter.formatMessage(store, order);
+        String whatsappUrl = WhatsAppMessageFormatter.buildWhatsAppUrl(store, order);
+        String pixPayload = (order.getPaymentMethod() == PaymentMethod.PIX && store.hasPixConfigured())
+                ? PixPayloadGenerator.generate(
+                        store.getPixKey(),
+                        store.getName(),
+                        order.getTotal(),
+                        "PED" + order.getCode())
+                : null;
+        return new PlacedOrderResult(order, whatsappUrl, whatsappMessage, pixPayload);
     }
 }

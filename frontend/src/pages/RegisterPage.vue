@@ -46,7 +46,7 @@
             <q-input
               v-model="form.storeSlug"
               label="Endereço da loja"
-              prefix="/loja/"
+              prefix="catalogozap.app.br/loja/"
               outlined
               dense
               hint="Apenas letras minúsculas, números e hífen"

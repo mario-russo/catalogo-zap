@@ -150,3 +150,7 @@ export function extractErrorMessage(err: unknown, fallback = 'Ocorreu um erro in
   }
   return fallback;
 }
+
+export function isNetworkOrTimeoutError(err: unknown): boolean {
+  return axios.isAxiosError(err) && !err.response;
+}

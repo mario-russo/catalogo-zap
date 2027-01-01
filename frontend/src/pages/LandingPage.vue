@@ -3,7 +3,7 @@
     <q-header bordered class="bg-white text-dark">
       <q-toolbar class="q-px-lg" style="max-width: 1120px; margin: 0 auto">
         <q-icon name="storefront" color="primary" size="28px" class="q-mr-sm" />
-        <q-toolbar-title class="text-weight-bold text-h6">VendaZap</q-toolbar-title>
+        <q-toolbar-title class="text-weight-bold text-h6">CatálogoZap</q-toolbar-title>
         <q-btn flat no-caps label="Loja Demo" to="/loja/doceria-demo" class="q-mr-xs" />
         <q-btn flat no-caps label="Entrar" to="/login" class="q-mr-sm" />
         <q-btn unelevated no-caps color="primary" label="Criar loja grátis" to="/register" rounded />

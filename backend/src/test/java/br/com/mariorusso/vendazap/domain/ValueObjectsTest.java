@@ -5,6 +5,7 @@ import br.com.mariorusso.vendazap.domain.pagination.PageQuery;
 import br.com.mariorusso.vendazap.domain.pagination.PageResult;
 import br.com.mariorusso.vendazap.domain.vo.Email;
 import br.com.mariorusso.vendazap.domain.vo.HexColor;
+import br.com.mariorusso.vendazap.domain.vo.IdempotencyKey;
 import br.com.mariorusso.vendazap.domain.vo.Money;
 import br.com.mariorusso.vendazap.domain.vo.OrderStatus;
 import br.com.mariorusso.vendazap.domain.vo.PhoneNumber;
@@ -107,6 +108,21 @@ class ValueObjectsTest {
         assertThatThrownBy(() -> StoreImagePath.validateOptional(storeA, "javascript:alert(1)"))
                 .isInstanceOf(InvalidDomainValueException.class);
         assertThatThrownBy(() -> StoreImagePath.validateOptional(storeA, "/uploads/" + storeA + "/../../etc/passwd"))
+                .isInstanceOf(InvalidDomainValueException.class);
+    }
+
+    @Test
+    void idempotencyKeyShouldValidateFormatAndAllowNull() {
+        String uuid = UUID.randomUUID().toString();
+        assertThat(IdempotencyKey.ofNullable(null)).isNull();
+        assertThat(IdempotencyKey.ofNullable("   ")).isNull();
+        assertThat(IdempotencyKey.of("  " + uuid + "  ").value()).isEqualTo(uuid);
+
+        assertThatThrownBy(() -> IdempotencyKey.of("short"))
+                .isInstanceOf(InvalidDomainValueException.class);
+        assertThatThrownBy(() -> IdempotencyKey.of("invalid key with spaces!"))
+                .isInstanceOf(InvalidDomainValueException.class);
+        assertThatThrownBy(() -> IdempotencyKey.of("a".repeat(65)))
                 .isInstanceOf(InvalidDomainValueException.class);
     }
 }

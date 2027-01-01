@@ -5,6 +5,7 @@ import br.com.mariorusso.vendazap.domain.model.Order;
 import br.com.mariorusso.vendazap.domain.pagination.PageQuery;
 import br.com.mariorusso.vendazap.domain.pagination.PageResult;
 import br.com.mariorusso.vendazap.domain.port.out.OrderRepository;
+import br.com.mariorusso.vendazap.domain.vo.IdempotencyKey;
 import br.com.mariorusso.vendazap.domain.vo.Money;
 import br.com.mariorusso.vendazap.domain.vo.OrderStatus;
 import br.com.mariorusso.vendazap.infrastructure.adapter.out.persistence.entity.OrderEntity;
@@ -44,6 +45,29 @@ public class OrderRepositoryAdapter implements OrderRepository {
                         "SELECT DISTINCT o FROM OrderEntity o LEFT JOIN FETCH o.items WHERE o.id = :id",
                         OrderEntity.class)
                 .setParameter("id", id)
+                .getResultStream()
+                .findFirst()
+                .map(PersistenceMapper::toDomain);
+    }
+
+    @Override
+    public void lockIdempotencyKey(UUID storeId, IdempotencyKey idempotencyKey) {
+        String lockKey = storeId + ":" + idempotencyKey.value();
+        em.createNativeQuery(
+                        "SELECT 1 FROM (SELECT pg_advisory_xact_lock(hashtextextended(:lockKey, 0))) AS t",
+                        Integer.class)
+                .setParameter("lockKey", lockKey)
+                .getSingleResult();
+    }
+
+    @Override
+    public Optional<Order> findByStoreIdAndIdempotencyKey(UUID storeId, IdempotencyKey idempotencyKey) {
+        return em.createQuery(
+                        "SELECT DISTINCT o FROM OrderEntity o LEFT JOIN FETCH o.items " +
+                                "WHERE o.storeId = :storeId AND o.idempotencyKey = :idempotencyKey",
+                        OrderEntity.class)
+                .setParameter("storeId", storeId)
+                .setParameter("idempotencyKey", idempotencyKey.value())
                 .getResultStream()
                 .findFirst()
                 .map(PersistenceMapper::toDomain);

@@ -71,9 +71,11 @@ class ValueObjectsTest {
 
     @Test
     void planAndOrderStatusRulesShouldHold() {
-        assertThat(Plan.FREE.allowsAdditionalProduct(14)).isTrue();
-        assertThat(Plan.FREE.allowsAdditionalProduct(15)).isFalse();
+        assertThat(Plan.FREE.allowsAdditionalProduct(9)).isTrue();
+        assertThat(Plan.FREE.allowsAdditionalProduct(10)).isFalse();
+        assertThat(Plan.FREE.allowsDashboard()).isFalse();
         assertThat(Plan.PRO.allowsAdditionalProduct(1000)).isTrue();
+        assertThat(Plan.PRO.allowsDashboard()).isTrue();
 
         assertThat(OrderStatus.NEW.canTransitionTo(OrderStatus.CONFIRMED)).isTrue();
         assertThat(OrderStatus.CONFIRMED.canTransitionTo(OrderStatus.DELIVERED)).isTrue();

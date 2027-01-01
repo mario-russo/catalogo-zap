@@ -3,6 +3,7 @@
 MVP completo de catálogo digital multi-tenant com checkout direto para WhatsApp (`wa.me`) e geração automática de **Pix Copia e Cola (EMVCo BR Code)**.
 
 > Para a visão funcional e de produto (sem termos técnicos), veja [projeto.md](./projeto.md).
+> Para o manual completo de operação da VPS, segurança e backup/restore, veja [docs/README.md](./docs/README.md).
 
 ---
 

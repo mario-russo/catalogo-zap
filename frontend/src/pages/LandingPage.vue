@@ -60,41 +60,62 @@
         </section>
 
         <!-- Pricing -->
-        <section class="q-py-xl" style="max-width: 820px; margin: 0 auto">
+        <section class="q-py-xl" style="max-width: 1040px; margin: 0 auto">
           <div class="text-center q-mb-lg">
             <h2 class="text-h4 text-weight-bold q-ma-none">Preço simples, sem comissão por venda</h2>
             <p class="text-grey-7 q-mt-sm">Comece grátis e cresça no seu ritmo.</p>
           </div>
           <div class="row q-col-gutter-md">
-            <div class="col-12 col-sm-6">
+            <div class="col-12 col-md-4">
               <q-card flat class="vz-card q-pa-lg bg-white full-height column justify-between">
                 <div>
                   <div class="text-subtitle1 text-weight-bold text-grey-7">Plano Grátis</div>
                   <div class="text-h4 text-weight-bolder q-my-sm">R$ 0<span class="text-body2 text-grey-6">/mês</span></div>
                   <q-list dense class="q-mt-md">
-                    <q-item><q-item-section avatar><q-icon name="check" color="positive" /></q-item-section><q-item-section>Até 15 produtos</q-item-section></q-item>
+                    <q-item><q-item-section avatar><q-icon name="check" color="positive" /></q-item-section><q-item-section>Até 10 produtos</q-item-section></q-item>
                     <q-item><q-item-section avatar><q-icon name="check" color="positive" /></q-item-section><q-item-section>Pedidos ilimitados no WhatsApp</q-item-section></q-item>
                     <q-item><q-item-section avatar><q-icon name="check" color="positive" /></q-item-section><q-item-section>Pix Copia e Cola automático</q-item-section></q-item>
+                    <q-item><q-item-section avatar><q-icon name="info_outline" color="grey-6" /></q-item-section><q-item-section class="text-grey-7">Com marca d'água CatálogoZap</q-item-section></q-item>
+                    <q-item><q-item-section avatar><q-icon name="lock" color="grey-5" /></q-item-section><q-item-section class="text-grey-6">Dashboard financeiro (somente Pro)</q-item-section></q-item>
                   </q-list>
                 </div>
                 <q-btn outline color="primary" no-caps rounded label="Começar grátis" to="/register" class="q-mt-lg full-width" />
               </q-card>
             </div>
-            <div class="col-12 col-sm-6">
+            <div class="col-12 col-md-4">
               <q-card flat class="vz-card q-pa-lg bg-white full-height column justify-between" style="border: 2px solid #059669">
                 <div>
                   <div class="row items-center justify-between">
-                    <span class="text-subtitle1 text-weight-bold text-primary">Plano Pro</span>
+                    <span class="text-subtitle1 text-weight-bold text-primary">Pro Mensal</span>
                     <q-badge color="primary" label="Mais escolhido" />
                   </div>
-                  <div class="text-h4 text-weight-bolder q-my-sm">R$ 39<span class="text-body2 text-grey-6">/mês</span></div>
+                  <div class="text-h4 text-weight-bolder q-my-sm">R$ 59,99<span class="text-body2 text-grey-6">/mês</span></div>
                   <q-list dense class="q-mt-md">
                     <q-item><q-item-section avatar><q-icon name="check" color="positive" /></q-item-section><q-item-section>Produtos ilimitados</q-item-section></q-item>
+                    <q-item><q-item-section avatar><q-icon name="check" color="positive" /></q-item-section><q-item-section>Dashboard financeiro completo</q-item-section></q-item>
                     <q-item><q-item-section avatar><q-icon name="check" color="positive" /></q-item-section><q-item-section>Sem marca d'água no catálogo</q-item-section></q-item>
-                    <q-item><q-item-section avatar><q-icon name="check" color="positive" /></q-item-section><q-item-section>Dashboard financeiro e histórico</q-item-section></q-item>
+                    <q-item><q-item-section avatar><q-icon name="check" color="positive" /></q-item-section><q-item-section>Ativação rápida via Pix</q-item-section></q-item>
                   </q-list>
                 </div>
-                <q-btn unelevated color="primary" no-caps rounded label="Criar conta e testar" to="/register" class="q-mt-lg full-width" />
+                <q-btn unelevated color="primary" no-caps rounded label="Criar conta e ativar Pro" to="/register" class="q-mt-lg full-width" />
+              </q-card>
+            </div>
+            <div class="col-12 col-md-4">
+              <q-card flat class="vz-card q-pa-lg bg-white full-height column justify-between" style="border: 1px solid #d1fae5">
+                <div>
+                  <div class="row items-center justify-between">
+                    <span class="text-subtitle1 text-weight-bold text-dark">Pro Anual</span>
+                    <q-badge color="amber-9" label="2 meses grátis" />
+                  </div>
+                  <div class="text-h4 text-weight-bolder q-my-sm">R$ 599,99<span class="text-body2 text-grey-6">/ano</span></div>
+                  <div class="text-caption text-positive text-weight-bold q-mb-xs">Economize R$ 119,89 no ano</div>
+                  <q-list dense class="q-mt-sm">
+                    <q-item><q-item-section avatar><q-icon name="check" color="positive" /></q-item-section><q-item-section>Tudo do Plano Pro Mensal</q-item-section></q-item>
+                    <q-item><q-item-section avatar><q-icon name="check" color="positive" /></q-item-section><q-item-section>12 meses sem se preocupar com renovação</q-item-section></q-item>
+                    <q-item><q-item-section avatar><q-icon name="check" color="positive" /></q-item-section><q-item-section>Produtos ilimitados e Dashboard</q-item-section></q-item>
+                  </q-list>
+                </div>
+                <q-btn outline color="primary" no-caps rounded label="Quero o plano anual" to="/register" class="q-mt-lg full-width" />
               </q-card>
             </div>
           </div>

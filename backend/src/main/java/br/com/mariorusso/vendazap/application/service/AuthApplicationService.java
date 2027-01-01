@@ -8,6 +8,7 @@ import br.com.mariorusso.vendazap.domain.model.Store;
 import br.com.mariorusso.vendazap.domain.model.User;
 import br.com.mariorusso.vendazap.domain.port.in.AuthUseCase;
 import br.com.mariorusso.vendazap.domain.port.out.PasswordHasher;
+import br.com.mariorusso.vendazap.domain.port.out.PlatformAdminPolicy;
 import br.com.mariorusso.vendazap.domain.port.out.StoreRepository;
 import br.com.mariorusso.vendazap.domain.port.out.TokenGenerator;
 import br.com.mariorusso.vendazap.domain.port.out.TransactionPort;
@@ -26,6 +27,7 @@ public final class AuthApplicationService implements AuthUseCase {
     private final StoreRepository storeRepository;
     private final PasswordHasher passwordHasher;
     private final TokenGenerator tokenGenerator;
+    private final PlatformAdminPolicy platformAdminPolicy;
     private final TransactionPort transactionPort;
 
     public AuthApplicationService(
@@ -33,12 +35,14 @@ public final class AuthApplicationService implements AuthUseCase {
             StoreRepository storeRepository,
             PasswordHasher passwordHasher,
             TokenGenerator tokenGenerator,
+            PlatformAdminPolicy platformAdminPolicy,
             TransactionPort transactionPort
     ) {
         this.userRepository = userRepository;
         this.storeRepository = storeRepository;
         this.passwordHasher = passwordHasher;
         this.tokenGenerator = tokenGenerator;
+        this.platformAdminPolicy = platformAdminPolicy;
         this.transactionPort = transactionPort;
     }
 
@@ -73,7 +77,8 @@ public final class AuthApplicationService implements AuthUseCase {
             Store savedStore = storeRepository.save(store);
 
             String token = tokenGenerator.generateAccessToken(savedUser, savedStore);
-            return new AuthResult(token, savedUser, savedStore);
+            boolean superAdmin = platformAdminPolicy.isSuperAdmin(savedUser.getEmail());
+            return new AuthResult(token, savedUser, savedStore, superAdmin);
         });
     }
 
@@ -104,6 +109,7 @@ public final class AuthApplicationService implements AuthUseCase {
                 .orElseThrow(() -> new ResourceNotFoundException("Loja vinculada ao usuário não encontrada."));
 
         String token = tokenGenerator.generateAccessToken(user, store);
-        return new AuthResult(token, user, store);
+        boolean superAdmin = platformAdminPolicy.isSuperAdmin(user.getEmail());
+        return new AuthResult(token, user, store, superAdmin);
     }
 }

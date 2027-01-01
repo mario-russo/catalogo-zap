@@ -7,6 +7,7 @@ import br.com.mariorusso.vendazap.domain.model.Store;
 import br.com.mariorusso.vendazap.domain.model.User;
 import br.com.mariorusso.vendazap.domain.port.in.AuthUseCase;
 import br.com.mariorusso.vendazap.domain.port.out.PasswordHasher;
+import br.com.mariorusso.vendazap.domain.port.out.PlatformAdminPolicy;
 import br.com.mariorusso.vendazap.domain.port.out.StoreRepository;
 import br.com.mariorusso.vendazap.domain.port.out.TokenGenerator;
 import br.com.mariorusso.vendazap.domain.port.out.TransactionPort;
@@ -37,6 +38,7 @@ class AuthApplicationServiceTest {
     @Mock StoreRepository storeRepository;
     @Mock PasswordHasher passwordHasher;
     @Mock TokenGenerator tokenGenerator;
+    @Mock PlatformAdminPolicy platformAdminPolicy;
 
     private final TransactionPort directTx = new TransactionPort() {
         @Override
@@ -49,7 +51,9 @@ class AuthApplicationServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new AuthApplicationService(userRepository, storeRepository, passwordHasher, tokenGenerator, directTx);
+        service = new AuthApplicationService(
+                userRepository, storeRepository, passwordHasher, tokenGenerator, platformAdminPolicy, directTx
+        );
     }
 
     @Test

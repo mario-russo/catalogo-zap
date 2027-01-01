@@ -10,10 +10,14 @@ import br.com.mariorusso.vendazap.domain.vo.Plan;
 import br.com.mariorusso.vendazap.domain.vo.Slug;
 import br.com.mariorusso.vendazap.domain.vo.StoreImagePath;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
 
 public final class Store {
+
+    public static final int RENEWAL_WARNING_DAYS = 5;
+    private static final long SECONDS_PER_DAY = 86_400L;
 
     private final UUID id;
     private final UUID ownerId;
@@ -27,6 +31,7 @@ public final class Store {
     private String pixKey;
     private boolean open;
     private Plan plan;
+    private Instant planExpiresAt;
     private final Instant createdAt;
 
     private Store(
@@ -42,6 +47,7 @@ public final class Store {
             String pixKey,
             boolean open,
             Plan plan,
+            Instant planExpiresAt,
             Instant createdAt
     ) {
         if (id == null || ownerId == null) {
@@ -59,6 +65,7 @@ public final class Store {
         this.pixKey = normalizeOptional(pixKey, 140);
         this.open = open;
         this.plan = plan != null ? plan : Plan.FREE;
+        this.planExpiresAt = this.plan == Plan.PRO ? planExpiresAt : null;
         this.createdAt = createdAt != null ? createdAt : Instant.now();
     }
 
@@ -76,6 +83,7 @@ public final class Store {
                 null,
                 true,
                 Plan.FREE,
+                null,
                 Instant.now()
         );
     }
@@ -93,9 +101,13 @@ public final class Store {
             String pixKey,
             boolean open,
             Plan plan,
+            Instant planExpiresAt,
             Instant createdAt
     ) {
-        return new Store(id, ownerId, name, slug, whatsapp, description, logoUrl, primaryColor, deliveryFee, pixKey, open, plan, createdAt);
+        return new Store(
+                id, ownerId, name, slug, whatsapp, description, logoUrl,
+                primaryColor, deliveryFee, pixKey, open, plan, planExpiresAt, createdAt
+        );
     }
 
     public void updateSettings(
@@ -120,6 +132,36 @@ public final class Store {
         this.open = open;
     }
 
+    public Plan effectivePlan(Instant now) {
+        Instant ref = now != null ? now : Instant.now();
+        if (plan == Plan.PRO && (planExpiresAt == null || planExpiresAt.isAfter(ref))) {
+            return Plan.PRO;
+        }
+        return Plan.FREE;
+    }
+
+    public boolean isProExpired(Instant now) {
+        Instant ref = now != null ? now : Instant.now();
+        return plan == Plan.PRO && planExpiresAt != null && !planExpiresAt.isAfter(ref);
+    }
+
+    public Integer daysUntilPlanExpiration(Instant now) {
+        Instant ref = now != null ? now : Instant.now();
+        if (effectivePlan(ref) != Plan.PRO || planExpiresAt == null) {
+            return null;
+        }
+        long remainingSeconds = Duration.between(ref, planExpiresAt).getSeconds();
+        if (remainingSeconds <= 0) {
+            return 0;
+        }
+        return (int) ((remainingSeconds + SECONDS_PER_DAY - 1) / SECONDS_PER_DAY);
+    }
+
+    public boolean isPlanExpiringSoon(Instant now) {
+        Integer days = daysUntilPlanExpiration(now);
+        return days != null && days <= RENEWAL_WARNING_DAYS;
+    }
+
     public void assertOpenForOrders() {
         if (!open) {
             throw new BusinessRuleException("STORE_CLOSED", "Esta loja está fechada no momento e não está aceitando pedidos.");
@@ -127,10 +169,24 @@ public final class Store {
     }
 
     public void assertCanAddProduct(long currentProductCount) {
-        if (!plan.allowsAdditionalProduct(currentProductCount)) {
+        assertCanAddProduct(currentProductCount, Instant.now());
+    }
+
+    public void assertCanAddProduct(long currentProductCount, Instant now) {
+        Plan effective = effectivePlan(now);
+        if (!effective.allowsAdditionalProduct(currentProductCount)) {
             throw new BusinessRuleException(
                     "PRODUCT_LIMIT_EXCEEDED",
-                    "Limite de " + plan.maxProducts() + " produtos atingido no plano " + plan.name() + ". Faça upgrade para o plano PRO."
+                    "Limite de " + effective.maxProducts() + " produtos atingido no plano Grátis. Faça upgrade para o Plano Pro."
+            );
+        }
+    }
+
+    public void assertCanViewDashboard(Instant now) {
+        if (!effectivePlan(now).allowsDashboard()) {
+            throw new BusinessRuleException(
+                    "PLAN_UPGRADE_REQUIRED",
+                    "O Dashboard financeiro é exclusivo do Plano Pro. Faça upgrade para desbloquear."
             );
         }
     }
@@ -142,7 +198,27 @@ public final class Store {
     }
 
     public void upgradeToPro() {
+        activateProLifetime();
+    }
+
+    public void activateProForDays(int days, Instant now) {
+        if (days < 1 || days > 3650) {
+            throw new InvalidDomainValueException("Quantidade de dias do Plano Pro deve estar entre 1 e 3650.");
+        }
+        Instant ref = now != null ? now : Instant.now();
+        Instant base = (effectivePlan(ref) == Plan.PRO && planExpiresAt != null) ? planExpiresAt : ref;
         this.plan = Plan.PRO;
+        this.planExpiresAt = base.plus(Duration.ofDays(days));
+    }
+
+    public void activateProLifetime() {
+        this.plan = Plan.PRO;
+        this.planExpiresAt = null;
+    }
+
+    public void downgradeToFree() {
+        this.plan = Plan.FREE;
+        this.planExpiresAt = null;
     }
 
     public boolean hasPixConfigured() {
@@ -186,5 +262,6 @@ public final class Store {
     public String getPixKey() { return pixKey; }
     public boolean isOpen() { return open; }
     public Plan getPlan() { return plan; }
+    public Instant getPlanExpiresAt() { return planExpiresAt; }
     public Instant getCreatedAt() { return createdAt; }
 }

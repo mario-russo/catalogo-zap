@@ -14,6 +14,16 @@ export default defineRouter(() => {
     if (to.meta.requiresAuth && !token) {
       return { path: '/login', query: { redirect: to.fullPath } };
     }
+    if (to.meta.requiresSuperAdmin) {
+      try {
+        const user = JSON.parse(localStorage.getItem('vendazap_user') || 'null') as { superAdmin?: boolean } | null;
+        if (!user?.superAdmin) {
+          return { path: '/admin/dashboard' };
+        }
+      } catch {
+        return { path: '/admin/dashboard' };
+      }
+    }
     if ((to.path === '/login' || to.path === '/register') && token) {
       return { path: '/admin/dashboard' };
     }

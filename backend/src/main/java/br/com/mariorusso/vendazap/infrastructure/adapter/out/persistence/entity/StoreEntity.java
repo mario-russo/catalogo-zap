@@ -53,6 +53,9 @@ public class StoreEntity {
     @Column(name = "plan", nullable = false, length = 20)
     public Plan plan;
 
+    @Column(name = "plan_expires_at")
+    public Instant planExpiresAt;
+
     @Column(name = "order_seq", nullable = false)
     public long orderSeq = 1000L;
 

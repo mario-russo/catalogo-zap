@@ -13,6 +13,7 @@ export interface UserDto {
   id: string;
   name: string;
   email: string;
+  superAdmin: boolean;
 }
 
 export interface StoreDto {
@@ -30,6 +31,54 @@ export interface StoreDto {
   plan: 'FREE' | 'PRO';
   maxProducts: number;
   showsWatermark: boolean;
+  allowsDashboard: boolean;
+  planExpiresAt: string | null;
+  proExpired: boolean;
+  expiringSoon: boolean;
+  daysUntilExpiration: number | null;
+}
+
+export type BillingCycle = 'MONTHLY' | 'ANNUAL';
+
+export interface SubscriptionInfoDto {
+  store: StoreDto;
+  monthlyPriceCents: number;
+  annualPriceCents: number;
+  pixConfigured: boolean;
+  platformWhatsapp: string | null;
+}
+
+export interface UpgradePixDto {
+  cycle: BillingCycle;
+  days: number;
+  amountCents: number;
+  pixPayload: string;
+  whatsappUrl: string | null;
+  whatsappMessage: string;
+}
+
+export interface PlatformOverviewDto {
+  totalStores: number;
+  activeProStores: number;
+  expiringSoonStores: number;
+  freeStores: number;
+}
+
+export interface PlatformStoreDto {
+  storeId: string;
+  storeName: string;
+  slug: string;
+  whatsapp: string;
+  ownerName: string;
+  ownerEmail: string;
+  storedPlan: 'FREE' | 'PRO';
+  effectivePlan: 'FREE' | 'PRO';
+  planExpiresAt: string | null;
+  proExpired: boolean;
+  expiringSoon: boolean;
+  daysUntilExpiration: number | null;
+  productsCount: number;
+  createdAt: string;
 }
 
 export interface AuthResponse {

@@ -1,8 +1,16 @@
-name: CI
+name: CI — Testes (PR e main)
 
 on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "docs/**"
+      - "*.md"
   pull_request:
     branches: [main]
+    paths-ignore:
+      - "docs/**"
+      - "*.md"
   workflow_dispatch:
 
 concurrency:
@@ -11,7 +19,7 @@ concurrency:
 
 jobs:
   backend-tests:
-    name: Backend (Unit + ArchUnit + Postgres IT)
+    name: Backend (Unit + ArchUnit + Postgres 17 IT)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout

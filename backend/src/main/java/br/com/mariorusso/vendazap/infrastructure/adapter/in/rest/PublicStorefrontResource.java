@@ -18,6 +18,7 @@ import jakarta.ws.rs.core.CacheControl;
 import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.UriInfo;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.resteasy.reactive.RestResponse;
 
 import java.util.UUID;
@@ -28,6 +29,9 @@ public class PublicStorefrontResource {
 
     @Inject
     StorefrontUseCase storefrontUseCase;
+
+    @ConfigProperty(name = "vendazap.public.base-url", defaultValue = "")
+    String configuredPublicBaseUrl;
 
     @GET
     @Path("/stores/{slug}")
@@ -83,7 +87,7 @@ public class PublicStorefrontResource {
     @Produces(MediaType.TEXT_HTML + ";charset=UTF-8")
     public RestResponse<String> getOpenGraphPreview(@PathParam("slug") String slug, @Context UriInfo uriInfo) {
         Store store = storefrontUseCase.getStoreHeader(slug);
-        String baseUrl = uriInfo.getBaseUri().toString().replaceAll("/+$", "");
+        String baseUrl = resolveTrustedBaseUrl(uriInfo);
         String siteName = escapeHtml(store.getName());
         String title = escapeHtml(store.getName() + " — Catálogo Online");
         String description = escapeHtml(store.getDescription() != null
@@ -126,6 +130,13 @@ public class PublicStorefrontResource {
                 """.formatted(title, description, siteName, title, description, storeUrl, title, description, imageTags, storeUrl, title);
 
         return RestResponse.ok(html);
+    }
+
+    private String resolveTrustedBaseUrl(UriInfo uriInfo) {
+        if (configuredPublicBaseUrl != null && !configuredPublicBaseUrl.isBlank()) {
+            return configuredPublicBaseUrl.trim().replaceAll("/+$", "");
+        }
+        return uriInfo.getBaseUri().toString().replaceAll("/+$", "");
     }
 
     private static String detectImageMimeType(String url) {

@@ -139,11 +139,13 @@ class VendaZapIntegrationTest {
                 .body("categories", hasSize(1));
 
         given()
+                .header("X-Forwarded-Host", "evil.example.com")
                 .when().get("/api/public/og/" + slugA)
                 .then()
                 .statusCode(200)
                 .body(containsString("og:title"))
-                .body(containsString("Doceria Alpha"));
+                .body(containsString("Doceria Alpha"))
+                .body(containsString("http://localhost:9000/loja/" + slugA));
 
         // 9. Public checkout places order -> computes total, WhatsApp URL & Pix Copia e Cola (with Idempotency-Key)
         String idempotencyKey = UUID.randomUUID().toString();

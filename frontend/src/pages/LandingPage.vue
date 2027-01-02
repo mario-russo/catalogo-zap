@@ -1,23 +1,75 @@
 <template>
   <q-layout view="lHh Lpr lff" class="bg-grey-1">
     <q-header bordered class="bg-white text-dark">
-      <q-toolbar class="q-px-lg" style="max-width: 1120px; margin: 0 auto">
-        <q-icon name="storefront" color="primary" size="28px" class="q-mr-sm" />
-        <q-toolbar-title class="text-weight-bold text-h6">CatálogoZap</q-toolbar-title>
-        <q-btn flat no-caps label="Loja Demo" to="/loja/doceria-demo" class="q-mr-xs" />
-        <q-btn flat no-caps label="Entrar" to="/login" class="q-mr-sm" />
-        <q-btn unelevated no-caps color="primary" label="Criar loja grátis" to="/register" rounded />
+      <q-toolbar class="q-px-md q-px-sm-lg no-wrap" style="max-width: 1120px; margin: 0 auto; min-height: 60px">
+        <div class="row items-center no-wrap cursor-pointer" @click="$router.push('/')">
+          <q-icon name="storefront" color="primary" size="26px" class="q-mr-xs" />
+          <span class="text-weight-bold text-h6 no-wrap" style="white-space: nowrap">CatálogoZap</span>
+        </div>
+
+        <q-space />
+
+        <!-- Desktop Navigation -->
+        <div class="gt-xs row items-center no-wrap q-gutter-xs">
+          <q-btn flat no-caps no-wrap label="Loja Demo" to="/loja/doceria-demo" />
+          <q-btn flat no-caps no-wrap label="Entrar" to="/login" />
+          <q-btn unelevated no-caps no-wrap color="primary" label="Criar loja grátis" to="/register" rounded class="q-px-md" />
+        </div>
+
+        <!-- Mobile Navigation -->
+        <div class="lt-sm row items-center no-wrap q-gutter-xs">
+          <q-btn
+            unelevated
+            dense
+            rounded
+            no-caps
+            no-wrap
+            color="primary"
+            label="Criar grátis"
+            to="/register"
+            class="q-px-md"
+          />
+          <q-btn flat round dense icon="menu" aria-label="Abrir menu">
+            <q-menu anchor="bottom right" self="top right" style="min-width: 200px">
+              <q-list padding>
+                <q-item clickable v-close-popup to="/login">
+                  <q-item-section avatar><q-icon name="login" color="primary" /></q-item-section>
+                  <q-item-section class="text-weight-medium">Entrar no painel</q-item-section>
+                </q-item>
+                <q-item clickable v-close-popup to="/loja/doceria-demo">
+                  <q-item-section avatar><q-icon name="visibility" color="grey-8" /></q-item-section>
+                  <q-item-section>Ver Loja Demo</q-item-section>
+                </q-item>
+                <q-separator class="q-my-xs" />
+                <q-item clickable v-close-popup to="/register">
+                  <q-item-section avatar><q-icon name="rocket_launch" color="positive" /></q-item-section>
+                  <q-item-section class="text-primary text-weight-bold">Criar loja grátis</q-item-section>
+                </q-item>
+              </q-list>
+            </q-menu>
+          </q-btn>
+        </div>
       </q-toolbar>
     </q-header>
 
     <q-page-container>
-      <q-page class="q-pa-lg">
+      <q-page class="q-pa-md q-pa-sm-lg">
         <!-- Hero -->
-        <section class="text-center q-py-xl" style="max-width: 820px; margin: 0 auto">
-          <q-badge color="green-1" text-color="positive" class="q-pa-sm text-subtitle2 q-mb-md" rounded>
+        <section class="text-center q-py-lg q-py-sm-xl" style="max-width: 820px; margin: 0 auto">
+          <q-badge
+            color="green-1"
+            text-color="positive"
+            class="q-px-md q-py-xs text-caption text-sm-subtitle2 text-weight-medium q-mb-md"
+            style="white-space: normal; line-height: 1.35"
+            rounded
+          >
             Catálogo Digital + Pedido Prontinho no WhatsApp
           </q-badge>
-          <h1 class="text-h3 text-weight-bolder q-mt-none q-mb-md" style="line-height: 1.15">
+          <h1
+            class="text-weight-bolder q-mt-none q-mb-md"
+            :class="$q.screen.lt.sm ? 'text-h4' : 'text-h3'"
+            style="line-height: 1.15"
+          >
             Transforme seu WhatsApp em uma vitrine que vende sozinha
           </h1>
           <p class="text-subtitle1 text-grey-7 q-mb-lg">

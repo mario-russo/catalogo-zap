@@ -10,10 +10,25 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 
 if [ -f "$ROOT_DIR/.env" ]; then
-  set -a
-  # shellcheck disable=SC1091
-  source "$ROOT_DIR/.env"
-  set +a
+  # Le apenas POSTGRES_USER e POSTGRES_DB de forma segura (sem executar o .env como shell,
+  # evitando erro com valores com espacos sem aspas como PLATFORM_PIX_NAME)
+  while IFS= read -r line || [ -n "$line" ]; do
+    line="${line%$'\r'}"
+    case "$line" in
+      ""|\#*) continue ;;
+      *=*)
+        key="${line%%=*}"
+        val="${line#*=}"
+        val="${val#\"}"
+        val="${val%\"}"
+        val="${val#\'}"
+        val="${val%\'}"
+        case "$key" in
+          POSTGRES_USER|POSTGRES_DB) export "$key=$val" ;;
+        esac
+        ;;
+    esac
+  done < "$ROOT_DIR/.env"
 fi
 
 COMPOSE_FILE="${COMPOSE_FILE:-docker-compose.yml}"

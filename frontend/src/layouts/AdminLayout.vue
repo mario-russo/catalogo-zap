@@ -18,25 +18,33 @@
           v-if="auth.store"
           flat
           dense
+          :round="$q.screen.lt.sm"
           no-caps
           color="primary"
           icon="content_copy"
-          label="Copiar link"
+          :label="$q.screen.lt.sm ? undefined : 'Copiar link'"
+          aria-label="Copiar link da loja"
           class="q-mr-xs"
           @click="copyStoreLink"
-        />
+        >
+          <q-tooltip>Copiar link da loja</q-tooltip>
+        </q-btn>
         <q-btn
           v-if="auth.store"
           unelevated
           dense
+          :round="$q.screen.lt.sm"
           no-caps
           color="primary"
           icon="open_in_new"
-          label="Ver loja"
+          :label="$q.screen.lt.sm ? undefined : 'Ver loja'"
+          aria-label="Ver loja"
           :to="`/loja/${auth.store.slug}`"
           target="_blank"
-          class="q-px-sm"
-        />
+          :class="$q.screen.lt.sm ? '' : 'q-px-sm'"
+        >
+          <q-tooltip>Ver vitrine da loja</q-tooltip>
+        </q-btn>
       </q-toolbar>
     </q-header>
 
